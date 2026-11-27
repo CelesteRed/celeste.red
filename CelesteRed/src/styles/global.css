@@ -5,7 +5,7 @@
   --card-raised: #231b20;
   --line: rgb(255 255 255 / 0.07);
   --line-strong: rgb(255 255 255 / 0.13);
-  --text: #ece4e8;
+  --text: #d6cdd2;
   --muted: #a3949c;
   --faint: #6f626a;
   --red: #e63e5c;
@@ -15,7 +15,7 @@
   --leaf-deep: #2f7d4a;
   --gold: #f4c95d;
   --radius: 10px;
-  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Lexend Variable", "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
@@ -29,8 +29,8 @@ html {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -59,8 +59,9 @@ a:hover {
   border-radius: 4px;
 }
 
+/* Spacing comes from flex/grid gaps in each layout, like the inspiration site. */
 p {
-  margin: 0.6em 0;
+  margin: 0;
 }
 
 ul {

@@ -55,18 +55,12 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
           <span class="banner-cta">cosmiq.gg →</span>
         </a>
         <p>
-          Cosmiq is a cosmetics platform for Minecraft Java. Players wear accessories, capes and particle effects, and play full-body emotes,
-          and other Cosmiq players see them live on ordinary vanilla servers. The mod is in public beta on{" "}
-          <a class="chip" href={cosmiqModrinth.url} rel="noopener" target="_blank"><Icon name="modrinth" />Modrinth</a>
-          with {formatDownloads(cosmiqModrinth.downloads)} downloads so far.
+          A cosmetics platform for Minecraft Java: accessories, capes, particles and emotes, visible to other players on any server.
         </p>
-        <p>
-          The mod and platform are closed source. Its public side is the{" "}
+        <p class="chips">
+          <a class="chip" href={cosmiqModrinth.url} rel="noopener" target="_blank"><Icon name="modrinth" />Modrinth · {formatDownloads(cosmiqModrinth.downloads)}</a>
           <a class="chip" href={cosmiqProject.publicRepo} rel="noopener" target="_blank"><Icon name="github" />Cosmiq-GG</a>
-          repo, used for translations and bug reports, and creators build cosmetics with my open{" "}
           <a class="chip" href={cosmiqProject.creatorRepo} rel="noopener" target="_blank"><Icon name="github" />Cosmiq Creator</a>
-          Blockbench plugin (<a href={cosmiqProject.blockbenchPr} rel="noopener" target="_blank">submitted upstream</a>, with{" "}
-          <a href={cosmiqProject.guides} rel="noopener" target="_blank">guides</a>).
         </p>
         <ul class="highlights">
           {cosmiqProject.highlights.map((item) => <li>{item}</li>)}
@@ -81,13 +75,13 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
         <p class="buddy-note">
           <img src="/img/favicon.png" alt="" width="20" height="20" />
           <span>
-            That's me peeking over the top of the page! He's drawn live by{" "}
-            <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a>, my widget library. Click his head.
+            That's me peeking over the card, drawn by{" "}
+            <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a>. Click his head!
           </span>
         </p>
         <p>
-          My projects on <a href={MODRINTH} rel="noopener" target="_blank">Modrinth</a> have about{" "}
-          <strong>{formatDownloads(totalDownloads)} downloads</strong> in total. Most of them are Create balance packs, because I love making factories hurt.
+          About <strong>{formatDownloads(totalDownloads)} downloads</strong> across my{" "}
+          <a href={MODRINTH} rel="noopener" target="_blank">Modrinth</a> projects.
         </p>
         <div class="projects">
           {minecraft.map((project) => <ProjectCard project={project} />)}
@@ -179,9 +173,9 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
 
   .card {
     position: relative;
-    max-width: 680px;
+    max-width: 720px;
     margin: 0 auto;
-    padding: 28px 28px 22px;
+    padding: 32px 20px;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -237,13 +231,14 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
 
   h1 {
     margin: 0;
-    font-size: 1.6rem;
-    font-weight: 800;
-    line-height: 1.25;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
   }
 
   .lede {
-    margin: 0.2rem 0 0.8rem;
+    margin: 4px 0 14px;
     color: var(--muted);
   }
 
@@ -282,8 +277,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
     display: flex;
     align-items: center;
     gap: 0.35em;
-    margin: 0.35rem 0 0;
-    font-size: 0.88rem;
+    margin: 6px 0 0;
     color: var(--faint);
   }
 
@@ -292,14 +286,20 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
     height: 0.95em;
   }
 
+  /* Same rhythm as the inspiration: 48px between sections, 16px between items. */
   section {
-    margin-top: 2.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 48px;
   }
 
   h2 {
-    margin: 0 0 0.8rem;
-    font-size: 1.15rem;
-    font-weight: 800;
+    margin: 0 10px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: #fff;
   }
 
   h2 span {
@@ -345,7 +345,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   }
 
   .banner-kicker {
-    font-size: 0.82rem;
+    font-size: 13px;
     color: #c9c0e8;
   }
 
@@ -358,20 +358,17 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   .banner-cta {
     margin-left: auto;
     font-weight: 800;
-    font-size: 0.85rem;
+    font-size: 13px;
     color: #d9ceff;
     white-space: nowrap;
   }
 
   .highlights {
-    margin: 0.8rem 0 0;
-    padding-left: 1.1rem;
-    font-size: 0.92rem;
-    color: #d6cad0;
-  }
-
-  .highlights li {
-    margin: 0.35rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding-left: 1.2rem;
   }
 
   .highlights li::marker {
@@ -381,18 +378,24 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   .stack {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
-    margin-top: 0.8rem;
+    gap: 6px;
+    margin: 0;
     list-style: none;
   }
 
   .stack li {
     font-family: var(--mono);
-    font-size: 0.7rem;
+    font-size: 12px;
     color: var(--muted);
     background: var(--card-raised);
     border-radius: 4px;
     padding: 0.05em 0.45em;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
   }
 
   .buddy-note {
@@ -410,13 +413,11 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
 
   .projects {
     display: grid;
-    gap: 0.7rem;
-    margin-top: 1rem;
+    gap: 12px;
   }
 
   .sub {
-    margin-top: 1.2rem;
-    font-size: 0.85rem;
+    margin: 4px 0 -6px;
     color: var(--muted);
   }
 
@@ -428,8 +429,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   }
 
   .mini-packs .chip {
-    font-size: 0.8rem;
-    padding: 0.2em 0.55em;
+    padding: 0.2em 0.6em;
   }
 
   .mini-packs img {
@@ -445,7 +445,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
 
   .skills {
     display: grid;
-    gap: 0.6rem;
+    gap: 10px;
     margin: 0;
   }
 
@@ -457,8 +457,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   }
 
   .skills dt {
-    font-size: 0.8rem;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--muted);
   }
 
@@ -474,8 +473,8 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   }
 
   .skills li {
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 600;
     padding: 0.05em 0.55em;
     border-radius: 6px;
     background: var(--card-raised);
@@ -483,14 +482,16 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
   }
 
   .foot {
-    margin-top: 2.4rem;
-    padding-top: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 48px;
+    padding-top: 20px;
     border-top: 1px solid var(--line);
-    font-size: 0.9rem;
   }
 
   .fine {
-    font-size: 0.78rem;
+    font-size: 13px;
     color: var(--faint);
   }
 
@@ -500,7 +501,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
     }
 
     .card {
-      padding: 22px 18px 18px;
+      padding: 28px 16px;
     }
 
     .peek-stage {
