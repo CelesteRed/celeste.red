@@ -7,6 +7,6 @@ export const MESSAGE_LABELS: readonly (readonly [state: MessageState, label: str
   ["throw", "When it's thrown", "wheeeee"],
   ["land", "After a hard landing", "ow..."],
   ["walk", "Now and then while walking", "just vibing"],
-  ["climb", "Now and then while climbing", "almost there"],
+  ["jump", "When it jumps up onto something", "hup!"],
   ["idle", "Now and then while standing", "nice portfolio huh"],
 ];

@@ -13,7 +13,7 @@
 // Accounts (signed in + same-origin)
 //   GET    /api/account             Discord identity + buddy profile
 //   POST   /api/account/ign         {ign} link a Minecraft account (skin fetched)
-//   PUT    /api/account/messages    {messages: {click, grab, throw, land, walk, climb, idle}}
+//   PUT    /api/account/messages    {messages: {click, grab, throw, land, walk, jump, idle}}
 //   DELETE /api/account
 // Admin (allowlisted Discord IDs + same-origin)
 //   GET  /api/admin/content | PUT /api/admin/projects/:id | POST /api/admin/projects/:id/hidden

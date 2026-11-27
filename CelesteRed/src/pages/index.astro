@@ -53,13 +53,6 @@ const age = ageOn();
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
           <span data-clock>New York City</span>
         </p>
-        <div class="buddy-cta" data-account>
-          <a class="buddy-btn" href="/api/auth/login?flow=user" data-account-join>
-            <span aria-hidden="true">🧸</span> Sign in with Discord to bring your Minecraft buddy
-          </a>
-          <button type="button" class="buddy-btn" data-account-open hidden></button>
-          <span class="buddy-online" data-online hidden></span>
-        </div>
       </header>
 
       <section id="cosmiq" aria-labelledby="cosmiq-title">
@@ -139,6 +132,13 @@ const age = ageOn();
         <p>
           Want to collab? Message <strong>@{DISCORD}</strong> on Discord or <a href={`mailto:${EMAIL}`}>email me</a>.
         </p>
+        <div class="buddy-cta" data-account>
+          <a class="buddy-btn" href="/api/auth/login?flow=user" data-account-join>
+            <span aria-hidden="true">🧸</span> Sign in with Discord to bring your Minecraft buddy
+          </a>
+          <button type="button" class="buddy-btn" data-account-open hidden></button>
+          <span class="buddy-online" data-online hidden></span>
+        </div>
         <p class="fine">
           Self-hosted · <a href="https://github.com/CelesteRed/celeste.red" rel="noopener" target="_blank">source</a> · buddy by{" "}
           <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a>
@@ -163,10 +163,7 @@ const age = ageOn();
       <div class="account-preview" data-account-preview hidden></div>
 
       <form class="account-form" data-messages-form hidden>
-        <p class="account-hint">
-          Your buddy walks around the page for everyone online. Pick what it says when people play with it (plain text, up to 80
-          characters, leave blank for nothing).
-        </p>
+        <p class="account-hint">Choose what you say!</p>
         {
           MESSAGE_LABELS.map(([state, label, placeholder]) => (
             <label>
@@ -494,7 +491,7 @@ const age = ageOn();
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
-    margin-top: 14px;
+    margin: 4px 0 2px;
   }
 
   .buddy-btn {

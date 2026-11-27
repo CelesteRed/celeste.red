@@ -1,9 +1,11 @@
 // Chibi buddies of everyone signed in and on the site right now.
 //
 // Each buddy is a pixel-art chibi (Minecraft Buddy Widgets' composer) with its
-// own little physics: it walks along the top of the card, climbs up and down the
-// card's sides, can be grabbed and thrown, and anything that falls off the
-// bottom of the page drops back in from the top. Positions are local to each
+// own little physics: every block on the page (the card, headings, project
+// cards, chips, the footer…) is a one-way platform it can walk on. It falls
+// under gravity when it steps off an edge, sometimes jumps up onto something
+// above, can be grabbed and thrown, and anything that falls off the bottom of
+// the page drops back in from the top. Positions are local to each
 // visitor; who is online comes from the server over WebSocket.
 
 import { getClip, frameAt, clipDuration, AMBIENT_CLIPS, type ClipId } from "minecraft-buddy-widgets/src/chibi/clips";
@@ -13,15 +15,17 @@ import { loadSkin, reduceTexture, type LoadedSkin, type SkinTexture } from "mine
 import { demoSkin } from "minecraft-buddy-widgets/src/demoSkin";
 
 export type LiveUser = { pid: string; ign: string; model: "wide" | "slim"; skin: string | null; messages: Partial<Record<MessageState, string>> };
-export type MessageState = "click" | "grab" | "throw" | "land" | "walk" | "climb" | "idle";
+export type MessageState = "click" | "grab" | "throw" | "land" | "walk" | "jump" | "idle";
 
-type Mode = "idle" | "walk" | "climb" | "air" | "held";
-type Wall = "left" | "right";
-type World = { top: number; left: number; right: number; bottom: number; pageHeight: number; pageWidth: number };
+type Mode = "idle" | "walk" | "air" | "held";
+/** The top edge of an element a buddy can stand on, in page coordinates. */
+export type Platform = { el: Element; top: number; left: number; right: number };
+type World = { platforms: Platform[]; card: Platform; pageHeight: number; pageWidth: number };
 
 const GRAVITY = 1800; // px/s²
 const WALK_SPEED = 42; // px/s
-const CLIMB_SPEED = 30;
+const JUMP_REACH = 240; // highest platform (px above) a buddy will jump up to
+const JUMP_CLEARANCE = 36; // how far above the target the jump peaks
 const AIR_DRAG = 0.35; // per second
 const LAND_HARD = 700; // px/s downward speed that makes a buddy go "ouch"
 const BUBBLE_MS = 3200;
@@ -56,14 +60,14 @@ class Buddy {
   vx = 0;
   vy = 0;
   mode: Mode = "air";
-  wall: Wall = "left";
+  /** The element the buddy is standing on (null while in the air). */
+  private ground: Element | null = null;
   facing: Facing = "right";
   private clip: ClipId = "idle";
   private clipLoop = true;
   private clipStart = performance.now();
   private modeUntil = 0;
   private targetX: number | null = null;
-  private climbDir = -1;
   private lastChat = 0;
   private bubbleTimer: number | undefined;
   private spin = 0;
@@ -126,18 +130,21 @@ class Buddy {
 
   // ----- placement -----
 
-  spawnOnCard() {
+  spawn() {
+    // Drop in above something on screen, so new buddies are seen.
     const w = this.world();
-    this.x = w.left + 40 + random() * Math.max(1, w.right - w.left - 80);
-    this.y = w.top - 60 - random() * 80;
+    const onScreen = w.platforms.filter((p) => p.top > scrollY + 80 && p.top < scrollY + innerHeight - 40);
+    const p = onScreen.length ? onScreen[Math.floor(random() * onScreen.length)]! : w.card;
+    this.x = p.left + 10 + random() * Math.max(1, p.right - p.left - 20);
+    this.y = p.top - 60 - random() * 80;
     this.vx = 0;
     this.vy = 0;
     this.setMode("air");
   }
 
   private respawnAtTop() {
-    const w = this.world();
-    this.x = w.left + 40 + random() * Math.max(1, w.right - w.left - 80);
+    const { card } = this.world();
+    this.x = card.left + 40 + random() * Math.max(1, card.right - card.left - 80);
     this.y = -120;
     this.vx = (random() - 0.5) * 60;
     this.vy = 0;
@@ -145,26 +152,28 @@ class Buddy {
     this.setMode("air");
   }
 
+  private standingOn(): Platform | null {
+    return this.ground ? (this.world().platforms.find((p) => p.el === this.ground) ?? null) : null;
+  }
+
   // ----- state machine -----
 
-  private setMode(mode: Mode, now = performance.now()) {
+  private setMode(mode: Mode, now = performance.now()): void {
     this.mode = mode;
     this.targetX = null;
+    if (mode !== "idle" && mode !== "walk") this.ground = null;
     if (mode === "idle") {
       this.modeUntil = now + 2000 + random() * 4000;
       const ambient = !reducedMotion && random() < 0.35 && AMBIENT_CLIPS.length ? AMBIENT_CLIPS[Math.floor(random() * AMBIENT_CLIPS.length)]! : "idle";
       this.play(ambient, ambient === "idle");
       this.chat("idle");
     } else if (mode === "walk") {
-      const w = this.world();
-      // A third of walks head for an edge, where the buddy may climb down the side.
-      this.targetX = random() < 0.35 ? (random() < 0.5 ? w.left + 10 : w.right - 10) : w.left + 20 + random() * Math.max(1, w.right - w.left - 40);
+      const p = this.standingOn();
+      if (!p) return this.setMode("air", now);
+      // A third of walks head for an edge, where the buddy may step off and fall.
+      this.targetX = random() < 0.35 ? (random() < 0.5 ? p.left : p.right) : p.left + random() * Math.max(1, p.right - p.left);
       this.play("walk", true);
       this.chat("walk");
-    } else if (mode === "climb") {
-      this.modeUntil = now + 2500 + random() * 5000;
-      this.play("walk", true);
-      this.chat("climb");
     } else if (mode === "held") {
       this.play("shiver", true);
     } else if (mode === "air") {
@@ -178,18 +187,37 @@ class Buddy {
     this.clipStart = performance.now();
   }
 
-  /** Show the owner's message for a state; walk/climb/idle chatter is occasional. */
+  /** Show the owner's message for a state; walk/jump/idle chatter is occasional. */
   chat(state: MessageState, force = false) {
     const text = this.user.messages[state];
     if (!text) return;
     const now = performance.now();
-    const chatty = state === "walk" || state === "climb" || state === "idle";
+    const chatty = state === "walk" || state === "jump" || state === "idle";
     if (chatty && !force && (now - this.lastChat < CHATTY_COOLDOWN_MS || random() > 0.3)) return;
     this.lastChat = now;
     this.bubble.textContent = text;
     this.bubble.hidden = false;
     window.clearTimeout(this.bubbleTimer);
     this.bubbleTimer = window.setTimeout(() => (this.bubble.hidden = true), BUBBLE_MS);
+  }
+
+  /** Jump up onto a platform within reach above, if there is one. */
+  private tryJumpUp(from: Platform, now: number) {
+    const options = this.world().platforms.filter(
+      (p) => p.el !== from.el && p.top < from.top - 20 && from.top - p.top < JUMP_REACH && p.right > this.x - JUMP_REACH && p.left < this.x + JUMP_REACH,
+    );
+    if (!options.length) return false;
+    const target = options[Math.floor(random() * options.length)]!;
+    const tx = Math.min(Math.max(this.x, target.left + 10), target.right - 10);
+    // Ballistic jump that peaks JUMP_CLEARANCE above the target, then drops onto it.
+    const rise = from.top - target.top + JUMP_CLEARANCE;
+    this.vy = -Math.sqrt(2 * GRAVITY * rise);
+    const flight = -this.vy / GRAVITY + Math.sqrt((2 * JUMP_CLEARANCE) / GRAVITY);
+    this.vx = ((tx - this.x) / flight) * 1.1; // a little extra against air drag
+    this.facing = tx < this.x ? "left" : "right";
+    this.setMode("air", now);
+    this.chat("jump");
+    return true;
   }
 
   step(dt: number, now: number) {
@@ -206,78 +234,65 @@ class Buddy {
       // Bounce off the page's sides.
       if (this.x < 16 && this.vx < 0) (this.x = 16), (this.vx = -this.vx * 0.5);
       if (this.x > w.pageWidth - 16 && this.vx > 0) (this.x = w.pageWidth - 16), (this.vx = -this.vx * 0.5);
-      // Land on the top of the card when coming down onto it.
-      if (this.vy > 0 && prevY <= w.top && this.y >= w.top && this.x > w.left + 8 && this.x < w.right - 8) {
-        const hard = this.vy > LAND_HARD;
-        this.y = w.top;
-        this.vy = 0;
-        this.vx = 0;
-        this.spin = 0;
-        this.setMode("idle", now);
-        if (hard) {
-          this.play("hurt", false);
-          this.chat("land", true);
+      // Platforms are one-way: land on the first top edge crossed while falling.
+      if (this.vy > 0) {
+        let landing: Platform | null = null;
+        for (const p of w.platforms) {
+          if (p.top >= prevY && p.top <= this.y && this.x >= p.left && this.x <= p.right && (!landing || p.top < landing.top)) landing = p;
         }
-        return;
+        if (landing) {
+          const hard = this.vy > LAND_HARD;
+          this.y = landing.top;
+          this.vy = 0;
+          this.vx = 0;
+          this.spin = 0;
+          this.ground = landing.el;
+          this.setMode("idle", now);
+          if (hard) {
+            this.play("hurt", false);
+            this.chat("land", true);
+          }
+          return;
+        }
       }
       // Off the bottom of the page: drop back in from the top.
       if (this.y > w.pageHeight + 150) this.respawnAtTop();
       return;
     }
 
+    // Standing: follow the platform if the layout moved; fall if it's gone.
+    const p = this.standingOn();
+    if (!p) {
+      this.vx = 0;
+      this.vy = 0;
+      this.setMode("air", now);
+      return;
+    }
+    this.y = p.top;
+
     if (this.mode === "idle") {
-      this.y = w.top;
-      this.x = Math.min(Math.max(this.x, w.left + 12), w.right - 12);
-      if (!reducedMotion && now > this.modeUntil) this.setMode("walk", now);
+      this.x = Math.min(Math.max(this.x, p.left), p.right);
+      if (!reducedMotion && now > this.modeUntil) {
+        if (random() < 0.3 && this.tryJumpUp(p, now)) return;
+        this.setMode("walk", now);
+      }
       return;
     }
 
-    if (this.mode === "walk") {
-      this.y = w.top;
-      const target = this.targetX ?? this.x;
-      const dir = Math.sign(target - this.x);
-      this.facing = dir < 0 ? "left" : "right";
-      this.x += dir * WALK_SPEED * dt;
-      const atEdge = this.x <= w.left + 14 || this.x >= w.right - 14;
-      if (atEdge && random() < 0.5) {
-        // Over the edge and down the side of the card.
-        this.wall = this.x <= w.left + 14 ? "left" : "right";
-        this.x = this.wall === "left" ? w.left : w.right;
-        this.y = w.top + 30;
-        this.climbDir = 1;
-        this.setMode("climb", now);
-        return;
-      }
-      if (atEdge || Math.abs(target - this.x) < 2) this.setMode("idle", now);
+    // Walking.
+    const target = Math.min(Math.max(this.targetX ?? this.x, p.left), p.right);
+    const dir = Math.sign(target - this.x);
+    if (dir) this.facing = dir < 0 ? "left" : "right";
+    this.x += dir * WALK_SPEED * dt;
+    const atEdge = (dir < 0 && this.x <= p.left) || (dir > 0 && this.x >= p.right);
+    if (atEdge && random() < 0.6) {
+      // Step off the edge and let gravity take over.
+      this.vx = dir * 70;
+      this.vy = -120;
+      this.setMode("air", now);
       return;
     }
-
-    if (this.mode === "climb") {
-      this.x = this.wall === "left" ? w.left : w.right;
-      this.y += this.climbDir * CLIMB_SPEED * dt;
-      if (now > this.modeUntil) {
-        // Change direction now and then; sometimes just let go.
-        if (random() < 0.25) {
-          this.vx = this.wall === "left" ? -80 : 80;
-          this.vy = -60;
-          this.setMode("air", now);
-          return;
-        }
-        this.climbDir = random() < 0.6 ? -1 : 1;
-        this.modeUntil = now + 2500 + random() * 5000;
-        this.chat("climb");
-      }
-      if (this.y <= w.top) {
-        // Pull up onto the top of the card.
-        this.y = w.top;
-        this.x = this.wall === "left" ? w.left + 18 : w.right - 18;
-        this.setMode("idle", now);
-      } else if (this.y >= w.bottom - 10) {
-        this.vx = this.wall === "left" ? -60 : 60;
-        this.vy = 0;
-        this.setMode("air", now);
-      }
-    }
+    if (atEdge || Math.abs(target - this.x) < 2) this.setMode("idle", now);
   }
 
   // ----- drawing -----
@@ -288,7 +303,6 @@ class Buddy {
     const elapsed = now - this.clipStart;
     const index = reducedMotion && this.mode !== "held" ? 0 : frameIndex(this.clip, elapsed, this.clipLoop);
     let facing: Facing = this.facing;
-    if (this.mode === "climb") facing = (this.climbDir < 0) === (this.wall === "left") ? "left" : "right";
     const key = `${this.clip}:${index}:${facing}`;
     if (key !== this.shownKey) {
       let image = this.cache.get(key);
@@ -311,16 +325,16 @@ class Buddy {
     const footX = image.anchorX * css;
     const footY = image.groundY * css;
     const figure = (image.groundY - image.topY) * css;
-    const rotation = this.mode === "climb" ? (this.wall === "left" ? -90 : 90) : this.mode === "air" || this.mode === "held" ? this.spin : 0;
+    const rotation = this.mode === "air" || this.mode === "held" ? this.spin : 0;
     Object.assign(this.canvas.style, {
       width: `${width}px`,
       height: `${height}px`,
       transformOrigin: `${footX}px ${footY}px`,
       transform: `translate(${this.x - footX}px, ${this.y - footY}px) rotate(${rotation}deg)`,
     });
-    // Label and bubble sit above the figure (beside it while climbing).
-    const centerX = this.mode === "climb" ? this.x + (this.wall === "left" ? -figure / 2 : figure / 2) : this.x;
-    const topY = this.mode === "climb" ? this.y - 34 : this.y - figure - 6;
+    // Label and bubble sit above the figure.
+    const centerX = this.x;
+    const topY = this.y - figure - 6;
     this.tag.style.transform = `translate(${centerX}px, ${topY}px) translate(-50%, -100%)`;
     this.bubble.style.transform = `translate(${centerX}px, ${topY - 18}px) translate(-50%, -100%)`;
   }
@@ -395,21 +409,62 @@ export function startBuddies(card: HTMLElement) {
   layer.setAttribute("aria-label", "Visitors online now");
   document.body.append(layer);
 
+  // Everything a buddy can stand on: the card itself and the blocks inside it.
+  const PLATFORMS = [
+    ".card h1",
+    ".card .lede",
+    ".card .socials",
+    ".card h2",
+    ".card .buddy-note",
+    ".project",
+    ".banner",
+    ".project-points",
+    ".project-stack",
+    ".mini-packs .chip",
+    ".skills > div",
+    ".heatmap",
+    ".foot",
+    ".buddy-cta",
+  ].join(", ");
+  const EDGE_INSET = 6; // feet stay this far inside an element's corners
+  const MIN_WIDTH = 40;
+
+  function platformOf(el: Element): Platform | null {
+    const rect = el.getBoundingClientRect();
+    if (rect.width < MIN_WIDTH || rect.height === 0) return null;
+    return { el, top: rect.top + scrollY, left: rect.left + scrollX + EDGE_INSET, right: rect.right + scrollX - EDGE_INSET };
+  }
+
   let world: World = measure();
   function measure(): World {
-    const rect = card.getBoundingClientRect();
+    const cardPlatform = platformOf(card)!;
+    const platforms = [cardPlatform];
+    for (const el of card.querySelectorAll(PLATFORMS)) {
+      const platform = platformOf(el);
+      if (platform) platforms.push(platform);
+    }
     return {
-      top: rect.top + scrollY,
-      left: rect.left + scrollX,
-      right: rect.right + scrollX,
-      bottom: rect.bottom + scrollY,
+      platforms,
+      card: cardPlatform,
       pageHeight: document.documentElement.scrollHeight,
       pageWidth: document.documentElement.clientWidth,
     };
   }
-  const remeasure = () => (world = measure());
+  // Re-measure (at most once a frame) whenever the layout may have moved:
+  // resizes, fonts loading, and live project updates swapping cards in and out.
+  let measureQueued = false;
+  const remeasure = () => {
+    if (measureQueued) return;
+    measureQueued = true;
+    requestAnimationFrame(() => {
+      measureQueued = false;
+      world = measure();
+    });
+  };
   addEventListener("resize", remeasure);
   new ResizeObserver(remeasure).observe(card);
+  new MutationObserver(remeasure).observe(card, { childList: true, subtree: true });
+  void document.fonts?.ready.then(remeasure);
 
   const buddies = new Map<string, Buddy>();
   let you: string | null = null;
@@ -449,7 +504,7 @@ export function startBuddies(card: HTMLElement) {
           continue;
         }
         const buddy = new Buddy(user, () => world, layer, user.pid === you);
-        buddy.spawnOnCard();
+        buddy.spawn();
         buddies.set(user.pid, buddy);
       }
       for (const [pid, buddy] of buddies) {

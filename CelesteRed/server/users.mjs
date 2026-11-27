@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 import { ValidationError } from "./content.mjs";
 
 /** Buddy states a visitor can attach a message to (shown in a speech bubble). */
-export const MESSAGE_STATES = ["click", "grab", "throw", "land", "walk", "climb", "idle"];
+export const MESSAGE_STATES = ["click", "grab", "throw", "land", "walk", "jump", "idle"];
 export const MAX_MESSAGE = 80;
 
 /** Plain text only: no control characters, collapsed whitespace, length-capped. */
