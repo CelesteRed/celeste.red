@@ -1,0 +1,106 @@
+---
+// GitHub contribution heatmap from the build-time snapshot (scripts/fetch-github.mjs).
+import calendar from "../data/contributions.json";
+
+type Day = [string, number];
+const weeks = calendar.weeks as Day[][];
+const max = Math.max(1, ...weeks.flat().map(([, count]) => count));
+// Quartile-ish buckets on a square-root scale so a few huge days don't flatten the rest.
+const level = (count: number) => (count === 0 ? 0 : Math.min(4, Math.ceil(Math.sqrt(count / max) * 4)));
+
+const months: { label: string; col: number }[] = [];
+weeks.forEach((week, col) => {
+  const first = week[0];
+  if (!first) return;
+  const date = new Date(`${first[0]}T00:00:00Z`);
+  if (date.getUTCDate() <= 7) {
+    months.push({ label: date.toLocaleString("en-US", { month: "short", timeZone: "UTC" }), col });
+  }
+});
+const total = calendar.total.toLocaleString("en-US");
+---
+
+<figure class="heatmap">
+  <figcaption>
+    <span>GitHub activity</span>
+    <span class="total">{total} contributions in the last year</span>
+  </figcaption>
+  <div class="scroll">
+    <div class="grid" style={`--weeks: ${weeks.length}`} role="img" aria-label={`${total} GitHub contributions in the last year`}>
+      {
+        weeks.map((week) => (
+          <div class="week">
+            {week.map(([date, count]) => (
+              <span class={`cell l${level(count)}`} title={`${count} on ${date}`} />
+            ))}
+          </div>
+        ))
+      }
+    </div>
+    <div class="months" style={`--weeks: ${weeks.length}`} aria-hidden="true">
+      {months.map((month) => <span style={`grid-column: ${month.col + 1}`}>{month.label}</span>)}
+    </div>
+  </div>
+</figure>
+
+<style>
+  .heatmap {
+    margin: 1.2rem 0 0;
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .total {
+    font-weight: 600;
+    color: var(--faint);
+  }
+
+  .scroll {
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .grid,
+  .months {
+    display: grid;
+    grid-template-columns: repeat(var(--weeks), minmax(7px, 1fr));
+    gap: 3px;
+    min-width: calc(var(--weeks) * 10px);
+  }
+
+  .week {
+    display: grid;
+    grid-template-rows: repeat(7, auto);
+    gap: 3px;
+  }
+
+  .cell {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: #2a2127;
+  }
+
+  .l1 { background: #5c1e2f; }
+  .l2 { background: #8f2741; }
+  .l3 { background: #c73252; }
+  .l4 { background: #ff6a85; }
+
+  .months {
+    margin-top: 4px;
+    font-size: 0.66rem;
+    color: var(--faint);
+  }
+
+  .months span {
+    white-space: nowrap;
+  }
+</style>

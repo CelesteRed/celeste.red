@@ -1,0 +1,42 @@
+---
+import BlockBackdrop from "../components/BlockBackdrop.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Not found · Celeste Red" description="This page fell into the void.">
+  <BlockBackdrop />
+  <main>
+    <div class="card">
+      <h1>404 <span aria-hidden="true">·</span> fell into the void</h1>
+      <p>This page doesn't exist. Maybe it despawned.</p>
+      <p><a href="/">Respawn at celeste.red</a></p>
+    </div>
+  </main>
+</Base>
+
+<style>
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 160px 16px;
+  }
+
+  .card {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 28px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0 0 0.4rem;
+    font-size: 1.4rem;
+  }
+
+  h1 span {
+    color: var(--red);
+  }
+</style>

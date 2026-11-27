@@ -1,0 +1,170 @@
+---
+import type { Project } from "../data/projects";
+import Icon from "./Icon.astro";
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const visibilityLabel = { public: "Public", private: "Private", fork: "Fork" }[project.visibility];
+const visibilityTitle = {
+  public: "Open source",
+  private: "Source is private; described here without code",
+  fork: "Built on someone else's project; see note",
+}[project.visibility];
+const linkIcon = (label: string) => (label === "GitHub" || label === "Upstream" ? "github" : label === "Modrinth" ? "modrinth" : null);
+---
+
+<article class="project">
+  <header>
+    {project.icon && <img class="icon" src={project.icon} alt="" width="28" height="28" loading="lazy" />}
+    <h3>{project.name}</h3>
+    <span class={`tag tag--${project.visibility}`} title={visibilityTitle}>{visibilityLabel}</span>
+    {project.live && <span class="tag tag--live" title="Has a live public site">Live</span>}
+    {
+      project.links.length > 0 && (
+        <nav class="links" aria-label={`${project.name} links`}>
+          {project.links.map((link) => {
+            const icon = linkIcon(link.label);
+            return (
+              <a href={link.href} rel="noopener" target="_blank">
+                {icon && <Icon name={icon} />}
+                {link.label}
+              </a>
+            );
+          })}
+        </nav>
+      )
+    }
+  </header>
+  <p class="summary">{project.summary}</p>
+  {project.note && <p class="note">{project.note}</p>}
+  {
+    project.highlights.length > 0 && (
+      <ul class="highlights">
+        {project.highlights.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    )
+  }
+  <ul class="stack" aria-label="Built with">
+    {project.stack.map((item) => <li>{item}</li>)}
+  </ul>
+</article>
+
+<style>
+  .project {
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius);
+    background: rgb(255 255 255 / 0.02);
+    border: 1px solid var(--line);
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .project:hover {
+    border-color: var(--line-strong);
+    background: rgb(255 255 255 / 0.035);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    image-rendering: pixelated;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .links {
+    display: flex;
+    gap: 0.35rem;
+    margin-left: auto;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 0.1em 0.5em;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+
+  .links a:hover {
+    color: #fff;
+    border-color: var(--red-soft);
+  }
+
+  .links :global(svg) {
+    width: 0.95em;
+    height: 0.95em;
+  }
+
+  .summary {
+    margin: 0.4rem 0 0;
+  }
+
+  .note {
+    margin: 0.3rem 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .highlights {
+    margin: 0.5rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.9rem;
+    color: #d6cad0;
+  }
+
+  .highlights li {
+    margin: 0.25rem 0;
+  }
+
+  .highlights li::marker {
+    color: var(--red);
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.65rem;
+    list-style: none;
+  }
+
+  .stack li {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: var(--card-raised);
+    border-radius: 4px;
+    padding: 0.05em 0.45em;
+  }
+
+  @media (max-width: 560px) {
+    .links {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+</style>

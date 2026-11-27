@@ -1,0 +1,16 @@
+---
+import discord from "../icons/discord.svg?raw";
+import github from "../icons/github.svg?raw";
+import gmail from "../icons/gmail.svg?raw";
+import modrinth from "../icons/modrinth.svg?raw";
+
+const icons = { discord, github, gmail, modrinth } as const;
+
+interface Props {
+  name: keyof typeof icons;
+}
+
+const { name } = Astro.props;
+---
+
+<Fragment set:html={icons[name]} />

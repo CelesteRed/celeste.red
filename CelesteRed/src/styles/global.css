@@ -1,0 +1,155 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f0b0e;
+  --card: #1a1418;
+  --card-raised: #231b20;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.13);
+  --text: #ece4e8;
+  --muted: #a3949c;
+  --faint: #6f626a;
+  --red: #e63e5c;
+  --red-soft: #ff7a90;
+  --red-deep: #8f1f37;
+  --leaf: #5fcf7e;
+  --leaf-deep: #2f7d4a;
+  --gold: #f4c95d;
+  --radius: 10px;
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s, color 0.15s;
+}
+
+a:hover {
+  color: #fff;
+  text-decoration-color: var(--red-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--red-soft);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+p {
+  margin: 0.6em 0;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--card-raised);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Inline project pill, like a Discord mention. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.05em 0.55em;
+  border-radius: 6px;
+  background: var(--card-raised);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.chip:hover {
+  border-color: var(--line-strong);
+  background: #2c2228;
+}
+
+.chip img,
+.chip svg {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.05em 0.45em;
+  border-radius: 4px;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+.tag--public {
+  color: #0d1f13;
+  background: var(--leaf);
+}
+
+.tag--private {
+  color: #2a0b13;
+  background: var(--red-soft);
+}
+
+.tag--fork {
+  color: #1c1405;
+  background: var(--gold);
+}
+
+.tag--live {
+  color: #0b1724;
+  background: #7cc4ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

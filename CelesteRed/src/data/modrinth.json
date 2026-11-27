@@ -1,0 +1,89 @@
+{
+  "fetchedAt": "2026-11-27",
+  "projects": {
+    "sylves-galaxy-gui": {
+      "title": "Sylve's Galaxy Gui",
+      "type": "resourcepack",
+      "downloads": 766,
+      "url": "https://modrinth.com/resourcepack/sylves-galaxy-gui",
+      "icon": "/img/modrinth/sylves-galaxy-gui.png"
+    },
+    "celeste-create-hell": {
+      "title": "Celeste Create Hell: REFORGED",
+      "type": "modpack",
+      "downloads": 1574,
+      "url": "https://modrinth.com/modpack/celeste-create-hell",
+      "icon": "/img/modrinth/celeste-create-hell.webp"
+    },
+    "celeste-create-hell-smp": {
+      "title": "Celeste Create Hell SMP",
+      "type": "minecraft_java_server",
+      "downloads": 0,
+      "url": "https://modrinth.com/server/celeste-create-hell-smp",
+      "icon": "/img/modrinth/celeste-create-hell-smp.webp"
+    },
+    "creategunsmith-rebalance": {
+      "title": "Create:Gunsmith Rebalance",
+      "type": "mod",
+      "downloads": 60,
+      "url": "https://modrinth.com/mod/creategunsmith-rebalance",
+      "icon": "/img/modrinth/creategunsmith-rebalance.webp"
+    },
+    "celeste-create-rebalanced": {
+      "title": "Celeste Create Rebalanced",
+      "type": "mod",
+      "downloads": 294,
+      "url": "https://modrinth.com/mod/celeste-create-rebalanced",
+      "icon": "/img/modrinth/celeste-create-rebalanced.webp"
+    },
+    "thinair-soul-rebalance": {
+      "title": "Thinair Soul Rebalance",
+      "type": "mod",
+      "downloads": 164,
+      "url": "https://modrinth.com/mod/thinair-soul-rebalance",
+      "icon": "/img/modrinth/thinair-soul-rebalance.webp"
+    },
+    "more-annoying-template-crafting": {
+      "title": "More Annoying Template Crafting",
+      "type": "mod",
+      "downloads": 74,
+      "url": "https://modrinth.com/mod/more-annoying-template-crafting",
+      "icon": "/img/modrinth/more-annoying-template-crafting.webp"
+    },
+    "harder-aeronautics-recipe": {
+      "title": "Harder Aeronautics Recipe",
+      "type": "mod",
+      "downloads": 37,
+      "url": "https://modrinth.com/mod/harder-aeronautics-recipe",
+      "icon": null
+    },
+    "create-balanced-coins-deco-plus-molten": {
+      "title": "Create Balanced Coins [Deco + Molten]",
+      "type": "mod",
+      "downloads": 60,
+      "url": "https://modrinth.com/mod/create-balanced-coins-deco-plus-molten",
+      "icon": "/img/modrinth/create-balanced-coins-deco-plus-molten.webp"
+    },
+    "no-more-template-crafting": {
+      "title": "No More Template Crafting",
+      "type": "mod",
+      "downloads": 469,
+      "url": "https://modrinth.com/mod/no-more-template-crafting",
+      "icon": "/img/modrinth/no-more-template-crafting.webp"
+    },
+    "amethyst-gravity-sculkified": {
+      "title": "Amethyst Gravity: Sculkified",
+      "type": "mod",
+      "downloads": 133,
+      "url": "https://modrinth.com/mod/amethyst-gravity-sculkified",
+      "icon": "/img/modrinth/amethyst-gravity-sculkified.webp"
+    },
+    "cosmiq": {
+      "title": "Cosmiq",
+      "type": "mod",
+      "downloads": 781,
+      "url": "https://modrinth.com/mod/cosmiq",
+      "icon": "/img/modrinth/cosmiq.webp"
+    }
+  }
+}
