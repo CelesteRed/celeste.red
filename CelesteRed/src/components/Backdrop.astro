@@ -1,0 +1,93 @@
+---
+// Two-layer parallax background (see src/lib/backdrop.ts):
+//   .bg-back  - dense isometric pattern, fixed, moves at BACK_RATE of the scroll
+//   .bg-front - floating blocks on the same lattice, scrolls with the content
+// The back layer is driven by a CSS scroll timeline where supported (smooth,
+// off the main thread) and by src/scripts/backdrop.ts elsewhere.
+import { BACK_RATE, back, front } from "../lib/backdrop";
+
+// Scroll-timeline trick: over a huge scroll range, repeat a one-tile shift
+// often enough that each repeat takes tileHeight / rate pixels of scrolling.
+const RANGE = 1_000_000;
+const backStyle = [
+  `--tile-w: ${back.width}px`,
+  `--tile-h: ${back.height}px`,
+  `--range: ${RANGE}px`,
+  `--repeats: ${(RANGE * BACK_RATE) / back.height}`,
+].join("; ");
+const frontStyle = `--tile-w: ${front.width}px; --tile-h: ${front.height}px`;
+---
+
+<div class="bg" aria-hidden="true">
+  <div class="bg-back" data-rate={BACK_RATE} data-tile={back.height} style={backStyle}></div>
+  <div class="bg-shade"></div>
+</div>
+<div class="bg-front" aria-hidden="true" style={frontStyle}></div>
+
+<script>
+  import "../scripts/backdrop";
+</script>
+
+<style is:global>
+  body {
+    position: relative;
+  }
+
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .bg-back {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% + var(--tile-h));
+    background: url("/img/bg-back.svg") 0 0 / var(--tile-w) var(--tile-h) repeat;
+    will-change: translate;
+  }
+
+  /* Longhands on purpose: the CSS minifier would otherwise fold animation-timeline
+     into the `animation` shorthand, which browsers reject. */
+  @supports (animation-timeline: scroll()) {
+    .bg-back {
+      animation-name: bg-scroll;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-iteration-count: var(--repeats);
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--range);
+    }
+  }
+
+  @keyframes bg-scroll {
+    to {
+      translate: 0 calc(-1 * var(--tile-h));
+    }
+  }
+
+  /* Darken the edges and the area behind the card so text stays the focus. */
+  .bg-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 65% at 50% 45%, rgb(15 11 14 / 0.55), transparent 75%),
+      linear-gradient(to bottom, rgb(15 11 14 / 0) 60%, rgb(15 11 14 / 0.6));
+  }
+
+  .bg-front {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("/img/bg-front.svg") 0 0 / var(--tile-w) var(--tile-h) repeat;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg-back {
+      animation: none;
+    }
+  }
+</style>

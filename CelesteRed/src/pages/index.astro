@@ -1,5 +1,5 @@
 ---
-import BlockBackdrop from "../components/BlockBackdrop.astro";
+import Backdrop from "../components/Backdrop.astro";
 import Heatmap from "../components/Heatmap.astro";
 import Icon from "../components/Icon.astro";
 import Base from "../layouts/Base.astro";
@@ -26,7 +26,7 @@ const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
   title="Celeste Red · Minecraft & web developer"
   description="Celeste Red: founder of Cosmiq, Minecraft mod, plugin and modpack developer, and web developer in New York City."
 >
-  <BlockBackdrop />
+  <Backdrop />
   <main class="page">
     <div class="card">
       <div class="peek-stage" data-peek-stage data-skin="/img/celeste-skin.png" aria-hidden="true"></div>

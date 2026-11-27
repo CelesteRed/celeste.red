@@ -1,7 +1,7 @@
 ---
 // /admin: a 3×3 puzzle guards the Discord login button. The puzzle only hides
 // the button; the real check is server-side (admin allowlist in admin-api).
-import BlockBackdrop from "../components/BlockBackdrop.astro";
+import Backdrop from "../components/Backdrop.astro";
 import Icon from "../components/Icon.astro";
 import Base from "../layouts/Base.astro";
 import "../styles/projects.css";
@@ -9,7 +9,7 @@ import "../styles/admin.css";
 ---
 
 <Base title="Admin · Celeste Red" description="Admin" noindex preloadSkin={false}>
-  <BlockBackdrop />
+  <Backdrop />
   <main class="page">
     <div class="card" data-admin data-view="loading">
       <section class="view view--loading" aria-live="polite">
