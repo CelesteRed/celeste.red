@@ -36,11 +36,12 @@ const age = ageOn();
       <div class="peek-stage" data-peek-stage data-skin="/img/celeste-skin.png" aria-hidden="true"></div>
 
       <header class="intro">
-        <h1>Hi, I'm Celeste! <span class="joker" aria-hidden="true">🃏</span></h1>
-        <p class="lede">
-          I'm <span class="age" data-age aria-live="polite">{age}</span> and I make Minecraft things: mods, plugins, modpacks, and the
-          platforms around them.
-        </p>
+        <div class="title-row">
+          <h1>Hi, I'm Celeste! <span class="joker" aria-hidden="true">🃏</span></h1>
+          <span class="pill">He/Him</span>
+          <span class="pill pill--age" title="Age"><span class="sr-only">Age </span><span class="age" data-age aria-live="polite">{age}</span></span>
+        </div>
+        <p class="lede">I make Minecraft things: mods, plugins, modpacks, and the platforms around them.</p>
         <nav class="socials" aria-label="Contact">
           <a href={GITHUB} rel="me noopener" target="_blank"><Icon name="github" />GitHub</a>
           <a href={MODRINTH} rel="me noopener" target="_blank"><Icon name="modrinth" />Modrinth</a>
@@ -266,6 +267,26 @@ const age = ageOn();
     color: #fff;
   }
 
+  .title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--muted);
+    background: var(--card-raised);
+    border: 1px solid var(--line-strong);
+  }
+
   .lede {
     margin: 4px 0 14px;
     color: var(--muted);
@@ -431,6 +452,10 @@ const age = ageOn();
   /* ----- age (May roll, see src/scripts/age.ts) ----- */
   .age {
     font-weight: 700;
+    color: var(--text);
+  }
+
+  .pill--age {
     color: var(--text);
   }
 
