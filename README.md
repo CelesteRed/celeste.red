@@ -27,7 +27,24 @@ The site is served by nginx on the `sxber` VPS from `/var/www/celeste.red/curren
 
 ```bash
 npm run deploy                 # build, upload a new release, switch to it (keeps the last 5)
-npm run deploy -- --setup      # first run: also installs deploy/nginx-celeste.red.conf
+npm run deploy -- --setup      # first run: also installs nginx and the admin API service
 ```
 
 Rolling back means pointing `/var/www/celeste.red/current` at an older folder in `releases/` and reloading nginx.
+
+## Admin login (`/admin`)
+
+`celeste.red/admin` shows a 3×3 puzzle; the right sequence (in `src/scripts/admin.ts`) reveals "Login with Discord".
+The puzzle only hides the button. The real gate is `server/admin-api.mjs`, a small dependency-free Node service on the
+VPS (`celeste-admin.service`, `127.0.0.1:8790`, behind nginx at `/api/`). It does the Discord OAuth2 code exchange
+with a CSRF `state` cookie, admits only allowlisted Discord user IDs, and sets a signed, HttpOnly session cookie
+(7 days). Discord's access token is never stored.
+
+Set or rotate the Discord client secret and the admin allowlist with:
+
+```bash
+npm run discord-secret    # hidden prompt; the secret goes over SSH stdin into /etc/celeste-admin/env
+```
+
+The Discord app must list `https://celeste.red/admin` as a redirect URI. `npm run test:admin-api` runs the login
+flow against a fake Discord.

@@ -1,0 +1,32 @@
+[Unit]
+Description=celeste.red admin API (Discord login)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=celeste-admin
+Group=celeste-admin
+WorkingDirectory=/opt/celeste-admin
+# Secrets and config: written by scripts/set-discord-secret.sh (root:celeste-admin 0640).
+EnvironmentFile=/etc/celeste-admin/env
+ExecStart=/usr/bin/node /opt/celeste-admin/admin-api.mjs
+Restart=on-failure
+RestartSec=5
+MemoryMax=120M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

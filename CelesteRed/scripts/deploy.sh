@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Deploy the built site to the VPS as a new release, then switch `current` to it.
+# Also ships the admin API (server/admin-api.mjs) and restarts it.
 #
 #   npm run deploy                # build + upload + switch
 #   npm run deploy -- --no-build  # upload the existing dist/
-#   npm run deploy -- --setup     # also install/refresh the nginx site (first run)
+#   npm run deploy -- --setup     # also install/refresh nginx + the admin API service
 #
 # Env: DEPLOY_HOST (default sxber), KEEP_RELEASES (default 5).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source scripts/lib-ssh.sh
 
-HOST="${DEPLOY_HOST:-sxber}"
 KEEP="${KEEP_RELEASES:-5}"
 BASE=/var/www/celeste.red
 BUILD=1
@@ -22,18 +23,6 @@ for arg in "$@"; do
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
-
-# WSL: fall back to the Windows SSH config when the host isn't in ~/.ssh/config.
-SSH=(ssh -o BatchMode=yes)
-if [ "$(ssh -G "$HOST" 2>/dev/null | awk '/^hostname /{print $2}')" = "$HOST" ]; then
-  for config in /mnt/c/Users/*/.ssh/config; do
-    if [ -f "$config" ] && grep -qiE "^\s*Host\s+(.*\s)?$HOST(\s|$)" "$config"; then
-      SSH+=(-F "$config")
-      break
-    fi
-  done
-fi
-remote() { "${SSH[@]}" "$HOST" "$@"; }
 
 if [ "$BUILD" = 1 ]; then
   npm run build
@@ -57,7 +46,37 @@ if [ ! -f "$tls/fullchain.pem" ]; then
 fi
 ln -sfn /etc/nginx/sites-available/celeste.red /etc/nginx/sites-enabled/celeste.red
 EOF
+
+  echo "==> installing admin API service"
+  remote "cat > /etc/systemd/system/celeste-admin.service" < deploy/celeste-admin.service
+  remote bash -s <<'EOF'
+set -euo pipefail
+id celeste-admin >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin celeste-admin
+install -d -m 755 -o root -g root /opt/celeste-admin
+install -d -m 750 -o root -g celeste-admin /etc/celeste-admin
+env=/etc/celeste-admin/env
+if [ ! -f "$env" ]; then
+  # Non-secret config plus a fresh session-signing key. The Discord client secret and
+  # admin IDs are added by scripts/set-discord-secret.sh.
+  umask 027
+  cat > "$env" <<CONF
+DISCORD_CLIENT_ID=1575762632529420370
+DISCORD_REDIRECT_URI=https://celeste.red/admin
+PUBLIC_ORIGIN=https://celeste.red
+HOST=127.0.0.1
+PORT=8790
+SESSION_SECRET=$(openssl rand -hex 32)
+CONF
+  chown root:celeste-admin "$env"
+  chmod 640 "$env"
 fi
+systemctl daemon-reload
+systemctl enable celeste-admin >/dev/null 2>&1
+EOF
+fi
+
+echo "==> uploading admin API"
+remote "cat > /opt/celeste-admin/admin-api.mjs.new && chmod 644 /opt/celeste-admin/admin-api.mjs.new && mv -f /opt/celeste-admin/admin-api.mjs.new /opt/celeste-admin/admin-api.mjs" < server/admin-api.mjs
 
 release="$(date -u +%Y%m%d-%H%M%S)"
 echo "==> uploading release $release to $HOST"
@@ -73,6 +92,9 @@ mv -Tf "$base/current.tmp" "$base/current"
 ls -1 "$base/releases" | sort | head -n "-$keep" | while read -r old; do
   [ "$old" = "$release" ] || rm -rf -- "$base/releases/$old"
 done
+if systemctl cat celeste-admin >/dev/null 2>&1; then
+  systemctl restart celeste-admin
+fi
 nginx -t -q
 systemctl enable --now nginx >/dev/null 2>&1
 systemctl reload nginx

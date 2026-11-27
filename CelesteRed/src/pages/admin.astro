@@ -1,0 +1,193 @@
+---
+// /admin: a 3×3 puzzle guards the Discord login button. The puzzle only hides
+// the button; the real check is server-side (admin allowlist in admin-api).
+import BlockBackdrop from "../components/BlockBackdrop.astro";
+import Icon from "../components/Icon.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Admin · Celeste Red" description="Admin" noindex preloadSkin={false}>
+  <BlockBackdrop />
+  <main class="page">
+    <div class="card" data-admin data-view="loading">
+      <section class="view view--loading" aria-live="polite">
+        <p class="muted">Loading…</p>
+      </section>
+
+      <section class="view view--puzzle">
+        <h1><span aria-hidden="true">🔒</span> Who goes there?</h1>
+        <p class="muted">Solve it to continue.</p>
+        <div class="grid" role="group" aria-label="Puzzle">
+          {Array.from({ length: 9 }, (_, index) => <button type="button" class="box" data-box={index} aria-label={`Box ${index + 1}`} />)}
+        </div>
+      </section>
+
+      <section class="view view--login">
+        <h1><span aria-hidden="true">🔓</span> Welcome back</h1>
+        <p class="muted">Sign in to continue.</p>
+        <a class="discord" href="/api/auth/login" data-login>
+          <Icon name="discord" />Login with Discord
+        </a>
+      </section>
+
+      <section class="view view--admin">
+        <div class="who">
+          <img data-avatar alt="" width="48" height="48" hidden />
+          <div>
+            <h1 data-name>Admin</h1>
+            <p class="muted" data-username></p>
+          </div>
+          <button type="button" class="ghost" data-logout>Log out</button>
+        </div>
+        <p class="muted">You're signed in. Admin tools will live here.</p>
+        <p><a href="/">← Back to celeste.red</a></p>
+      </section>
+
+      <section class="view view--error">
+        <h1><span aria-hidden="true">⚠️</span> Couldn't sign in</h1>
+        <p data-error class="muted"></p>
+        <p><button type="button" class="ghost" data-retry>Try again</button></p>
+      </section>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import "../scripts/admin";
+</script>
+
+<style>
+  .page {
+    position: relative;
+    z-index: 1;
+    padding: 140px 16px 64px;
+  }
+
+  .card {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  }
+
+  .view {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card[data-view="loading"] .view--loading,
+  .card[data-view="puzzle"] .view--puzzle,
+  .card[data-view="login"] .view--login,
+  .card[data-view="admin"] .view--admin,
+  .card[data-view="error"] .view--error {
+    display: flex;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .box {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--card-raised);
+    cursor: pointer;
+    transition: background 0.12s, transform 0.12s, border-color 0.12s;
+  }
+
+  .box:hover {
+    border-color: var(--red-soft);
+  }
+
+  .box:global(.is-pressed) {
+    background: var(--red-deep);
+    transform: scale(0.95);
+  }
+
+  .grid:global(.is-wrong) {
+    animation: shake 0.35s;
+  }
+
+  .grid:global(.is-solved) .box {
+    background: var(--leaf-deep);
+    border-color: var(--leaf);
+  }
+
+  @keyframes shake {
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+    75% { transform: translateX(-3px); }
+  }
+
+  .discord {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #5865f2;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .discord:hover {
+    background: #4752c4;
+    color: #fff;
+  }
+
+  .discord :global(svg) {
+    width: 1.2em;
+    height: 1.2em;
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .who img {
+    border-radius: 50%;
+  }
+
+  .who > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ghost {
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--card-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  .ghost:hover {
+    border-color: var(--red-soft);
+  }
+</style>

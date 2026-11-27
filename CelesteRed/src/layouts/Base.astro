@@ -5,9 +5,13 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description: string;
+  /** Keep the page out of search results (e.g. /admin). */
+  noindex?: boolean;
+  /** Preload the Minecraft skin for the corner buddy. */
+  preloadSkin?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, noindex = false, preloadSkin = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL("/img/og.png", Astro.site);
 ---
@@ -20,6 +24,7 @@ const ogImage = new URL("/img/og.png", Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#e63e5c" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href="/img/favicon.png" />
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
@@ -29,7 +34,7 @@ const ogImage = new URL("/img/og.png", Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" href="/img/celeste-skin.png" as="image" crossorigin="anonymous" />
+    {preloadSkin && <link rel="preload" href="/img/celeste-skin.png" as="image" crossorigin="anonymous" />}
   </head>
   <body>
     <slot />
