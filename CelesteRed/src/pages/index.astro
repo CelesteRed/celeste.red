@@ -141,8 +141,7 @@ const age = ageOn();
         </p>
         <p class="fine">
           Self-hosted · <a href="https://github.com/CelesteRed/celeste.red" rel="noopener" target="_blank">source</a> · buddy by{" "}
-          <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a> ·
-          <span class="live-dot" data-live-status title="Live updates">offline</span>
+          <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a>
         </p>
       </footer>
     </div>
@@ -427,22 +426,6 @@ const age = ageOn();
     border-top: 1px solid var(--line);
   }
 
-  .live-dot::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 5px;
-    border-radius: 50%;
-    background: var(--faint);
-    vertical-align: 1px;
-  }
-
-  .live-dot:global(.is-live)::before {
-    background: var(--leaf);
-    box-shadow: 0 0 6px var(--leaf);
-  }
-
   .fine {
     font-size: 13px;
     color: var(--faint);
@@ -681,10 +664,6 @@ const age = ageOn();
     .peek-stage {
       --peek-unit: 6px;
       right: -84px;
-    }
-
-    .live-dot {
-      white-space: nowrap;
     }
 
     .skills div {

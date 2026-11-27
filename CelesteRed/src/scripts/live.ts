@@ -10,15 +10,8 @@ type Message =
   | { type: "presence"; users: unknown[] }
   | { type: "hello"; you: string | null };
 
-const status = document.querySelector<HTMLElement>("[data-live-status]");
 let revision = -1;
 let retry = 0;
-
-function setStatus(live: boolean) {
-  if (!status) return;
-  status.classList.toggle("is-live", live);
-  status.textContent = live ? "live" : "offline";
-}
 
 /** Swap a section's cards, flashing only the ones that actually changed. */
 function applySection(container: HTMLElement, html: string) {
@@ -76,7 +69,6 @@ function connect() {
   const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/live`);
   socket.onopen = () => {
     retry = 0;
-    setStatus(true);
   };
   socket.onmessage = (event) => {
     try {
@@ -86,7 +78,6 @@ function connect() {
     }
   };
   socket.onclose = () => {
-    setStatus(false);
     // Back off 1s, 2s, 4s… up to 30s, with jitter so reconnects don't stampede.
     const delay = Math.min(30_000, 1000 * 2 ** retry) * (0.75 + Math.random() * 0.5);
     retry += 1;
