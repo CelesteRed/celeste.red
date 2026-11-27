@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy the built site to the VPS as a new release, then switch `current` to it.
-# Also ships the admin API (server/admin-api.mjs) and restarts it.
+# Also ships the live backend (server/, shared/, content seed) and restarts it.
 #
 #   npm run deploy                # build + upload + switch
 #   npm run deploy -- --no-build  # upload the existing dist/
@@ -25,8 +25,17 @@ for arg in "$@"; do
 done
 
 if [ "$BUILD" = 1 ]; then
+  # Build the static fallback from what /admin last saved, so it never shows
+  # hidden projects or stale text. Without live content the defaults are used.
+  if remote "test -f /var/lib/celeste-admin/content.json" 2>/dev/null; then
+    echo "==> pulling live content for the static fallback"
+    remote "cat /var/lib/celeste-admin/content.json" > src/data/content.live.json
+  else
+    rm -f src/data/content.live.json
+  fi
   npm run build
 fi
+test -f dist/content.seed.json || { echo "dist/content.seed.json missing; rebuild" >&2; exit 1; }
 test -f dist/index.html || { echo "dist/index.html missing; build first" >&2; exit 1; }
 
 if [ "$SETUP" = 1 ]; then
@@ -75,12 +84,25 @@ systemctl enable celeste-admin >/dev/null 2>&1
 EOF
 fi
 
-echo "==> uploading admin API"
-remote "cat > /opt/celeste-admin/admin-api.mjs.new && chmod 644 /opt/celeste-admin/admin-api.mjs.new && mv -f /opt/celeste-admin/admin-api.mjs.new /opt/celeste-admin/admin-api.mjs" < server/admin-api.mjs
+echo "==> uploading live backend"
+tar -czf - --exclude='*.test.mjs' server shared -C dist content.seed.json | remote bash -c "'
+  set -e
+  d=/opt/celeste-admin
+  rm -rf \$d/.incoming && mkdir -p \$d/.incoming
+  tar -C \$d/.incoming --no-same-owner --no-same-permissions -xzf -
+  chown -R root:root \$d/.incoming
+  find \$d/.incoming -type d -exec chmod 755 {} +
+  find \$d/.incoming -type f -exec chmod 644 {} +
+  rm -rf \$d/server \$d/shared \$d/admin-api.mjs
+  mv \$d/.incoming/server \$d/.incoming/shared \$d/
+  mv -f \$d/.incoming/content.seed.json \$d/content.seed.json
+  rmdir \$d/.incoming
+'"
 
 release="$(date -u +%Y%m%d-%H%M%S)"
 echo "==> uploading release $release to $HOST"
-tar -C dist -czf - . | remote "set -e; d=$BASE/releases/$release; mkdir -p \"\$d\"; tar -C \"\$d\" -xzf -; chmod -R a+rX \"\$d\""
+# Files from a Windows checkout look like 777/uid 1000 to tar; extract as root-owned, read-only for others.
+tar -C dist -czf - . | remote "set -e; d=$BASE/releases/$release; mkdir -p \"\$d\"; tar -C \"\$d\" --no-same-owner --no-same-permissions -xzf -; chown -R root:root \"\$d\"; find \"\$d\" -type d -exec chmod 755 {} +; find \"\$d\" -type f -exec chmod 644 {} +"
 
 echo "==> switching current -> $release"
 remote bash -s -- "$BASE" "$release" "$KEEP" <<'EOF'

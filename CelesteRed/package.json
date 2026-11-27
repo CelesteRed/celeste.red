@@ -14,7 +14,7 @@
     "make:icons": "node scripts/make-icons.mjs",
     "admin-api": "node server/admin-api.mjs",
     "discord-secret": "bash scripts/set-discord-secret.sh",
-    "test:admin-api": "node --test server/admin-api.test.mjs"
+    "test": "node --test shared/render.test.mjs server/admin-api.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lexend": "^5.3.0",

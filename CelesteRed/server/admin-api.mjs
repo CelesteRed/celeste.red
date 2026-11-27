@@ -1,21 +1,33 @@
 #!/usr/bin/env node
-// celeste.red admin API: Discord OAuth2 login for /admin.
-// Zero dependencies; runs on Node 18+ behind nginx (location /api/).
+// celeste.red live backend. Zero dependencies; Node 18+, behind nginx.
 //
-//   GET  /api/auth/login     -> sets a state cookie, redirects to Discord
-//   POST /api/auth/callback  -> {code, state}: exchanges the code, checks the
-//                               allowlist, sets a signed session cookie
-//   GET  /api/auth/me        -> the signed-in admin, or 401
-//   POST /api/auth/logout    -> clears the session
+// Public
+//   GET  /__ssr/                server-rendered homepage (nginx proxies "/" here)
+//   WS   /api/live              live section HTML + Modrinth download counts
+//   GET  /api/health
+// Auth (Discord OAuth2)
+//   GET  /api/auth/login        state cookie + redirect to Discord
+//   POST /api/auth/callback     {code, state} -> signed session cookie (admins only)
+//   GET  /api/auth/me
+//   POST /api/auth/logout
+// Admin (session + same-origin)
+//   GET  /api/admin/content             full content, hidden projects included
+//   PUT  /api/admin/projects/:id        replace a project (validated)
+//   POST /api/admin/projects/:id/hidden {hidden}
+//   POST /api/admin/uploads             raw PNG/JPEG/WebP/GIF body -> {url}
 //
-// Config comes from the environment (systemd EnvironmentFile):
-//   DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI,
-//   ADMIN_DISCORD_IDS (comma-separated user IDs), SESSION_SECRET,
-//   PUBLIC_ORIGIN (default https://celeste.red), HOST, PORT.
-// The Discord access token is used once to read the user and then dropped.
+// Config (systemd EnvironmentFile): DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET,
+// DISCORD_REDIRECT_URI, ADMIN_DISCORD_IDS, SESSION_SECRET, PUBLIC_ORIGIN,
+// HOST, PORT, plus the paths and Modrinth settings below.
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { join } from "node:path";
+import { fillPage, renderSections } from "../shared/render.mjs";
+import { ContentStore } from "./content.mjs";
+import { startStats } from "./stats.mjs";
+import { createHub } from "./ws.mjs";
 
 const env = process.env;
 const config = {
@@ -30,27 +42,33 @@ const config = {
   discordApi: env.DISCORD_API || "https://discord.com/api",
   discordAuthorize: env.DISCORD_AUTHORIZE || "https://discord.com/oauth2/authorize",
   secureCookies: env.INSECURE_COOKIES !== "1",
+  contentFile: env.CONTENT_FILE || "/var/lib/celeste-admin/content.json",
+  seedFile: env.SEED_FILE || "/opt/celeste-admin/content.seed.json",
+  uploadDir: env.UPLOAD_DIR || "/var/lib/celeste-admin/uploads",
+  webRoot: env.WEB_ROOT || "/var/www/celeste.red/current",
+  modrinthApi: env.MODRINTH_API || "https://api.modrinth.com/v2",
+  modrinthUser: env.MODRINTH_USER || "CelesteRed",
+  modrinthExtra: (env.MODRINTH_EXTRA ?? "cosmiq").split(",").map((slug) => slug.trim()).filter(Boolean),
+  statsIntervalMs: Number(env.STATS_INTERVAL_MS || 60_000),
 };
 
 const SESSION_COOKIE = "cr_admin";
 const STATE_COOKIE = "cr_oauth_state";
 const SESSION_TTL_S = 7 * 24 * 3600;
 const STATE_TTL_S = 600;
+const MAX_UPLOAD = 3 * 1024 * 1024;
 
 const missing = [];
 if (!config.clientId) missing.push("DISCORD_CLIENT_ID");
 if (!config.clientSecret) missing.push("DISCORD_CLIENT_SECRET");
 if (config.sessionSecret.length < 32) missing.push("SESSION_SECRET (32+ chars)");
 if (config.admins.size === 0) missing.push("ADMIN_DISCORD_IDS");
-if (missing.length) console.warn(`admin-api: not configured yet, login disabled. Missing: ${missing.join(", ")}`);
+if (missing.length) console.warn(`admin-api: Discord login disabled until configured. Missing: ${missing.join(", ")}`);
 
 // ---------- helpers ----------
 
 const b64url = (buffer) => Buffer.from(buffer).toString("base64url");
-
-function sign(value) {
-  return createHmac("sha256", config.sessionSecret).update(value).digest("base64url");
-}
+const sign = (value) => createHmac("sha256", config.sessionSecret).update(value).digest("base64url");
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -64,7 +82,7 @@ function makeSession(user) {
 }
 
 function readSession(token) {
-  if (!token || !config.sessionSecret) return null;
+  if (!token || config.sessionSecret.length < 32) return null;
   const [payload, signature] = token.split(".");
   if (!payload || !signature || !safeEqual(signature, sign(payload))) return null;
   try {
@@ -81,7 +99,13 @@ function parseCookies(header = "") {
   const cookies = {};
   for (const part of header.split(";")) {
     const index = part.indexOf("=");
-    if (index > 0) cookies[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+    if (index > 0) {
+      try {
+        cookies[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+      } catch {
+        /* ignore malformed cookie */
+      }
+    }
   }
   return cookies;
 }
@@ -93,39 +117,40 @@ function cookie(name, value, { maxAge, path = "/", sameSite = "Lax" }) {
 }
 
 function send(res, status, body, headers = {}) {
-  res.writeHead(status, {
-    "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
-    ...headers,
-  });
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
   res.end(body === undefined ? "" : JSON.stringify(body));
 }
 
-async function readJson(req, limit = 4096) {
+async function readBody(req, limit) {
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limit) throw new Error("body too large");
+    if (size > limit) throw Object.assign(new Error("body too large"), { status: 413 });
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req, limit = 64 * 1024) {
+  try {
+    return JSON.parse((await readBody(req, limit)).toString("utf8") || "{}");
+  } catch (error) {
+    throw Object.assign(new Error("bad JSON"), { status: error.status || 400 });
+  }
 }
 
 /** Same-origin check for state-changing requests (on top of SameSite cookies). */
-function sameOrigin(req) {
-  const origin = req.headers.origin;
-  return origin === config.origin;
-}
+const sameOrigin = (req) => req.headers.origin === config.origin;
 
-// Small fixed-window limiter per client IP for the login endpoints.
+// Fixed-window limiter per client IP.
 const hits = new Map();
-function rateLimited(req, max = 20, windowMs = 60_000) {
-  const ip = req.headers["x-real-ip"] || req.socket.remoteAddress || "?";
+function rateLimited(req, bucket, max, windowMs = 60_000) {
+  const key = `${bucket}:${req.headers["x-real-ip"] || req.socket.remoteAddress || "?"}`;
   const now = Date.now();
-  const entry = hits.get(ip);
+  const entry = hits.get(key);
   if (!entry || now - entry.start > windowMs) {
-    hits.set(ip, { start: now, count: 1 });
+    hits.set(key, { start: now, count: 1 });
     return false;
   }
   entry.count += 1;
@@ -133,8 +158,36 @@ function rateLimited(req, max = 20, windowMs = 60_000) {
 }
 setInterval(() => {
   const now = Date.now();
-  for (const [ip, entry] of hits) if (now - entry.start > 60_000) hits.delete(ip);
+  for (const [key, entry] of hits) if (now - entry.start > 60_000) hits.delete(key);
 }, 60_000).unref();
+
+// ---------- live state ----------
+
+const store = new ContentStore({ file: config.contentFile, seedFile: config.seedFile });
+await store.load();
+
+let stats;
+let sectionsCache = null;
+const sections = () => (sectionsCache ??= renderSections(store.content, { downloads: stats.downloads }));
+const sectionsMessage = () => ({ type: "sections", revision: store.content.revision, sections: sections() });
+const statsMessage = () => ({ type: "stats", downloads: stats.downloads });
+
+let pageCache = null; // { key, html }
+async function renderHomepage() {
+  const file = join(await realpath(config.webRoot), "index.html");
+  const info = await stat(file);
+  const key = `${file}:${info.mtimeMs}:${store.content.revision}`;
+  if (pageCache?.key !== key) {
+    const template = await readFile(file, "utf8");
+    pageCache = { key, template, html: fillPage(template, sections(), stats.downloads) };
+  }
+  return pageCache.html;
+}
+
+function invalidate() {
+  sectionsCache = null;
+  pageCache = null;
+}
 
 // ---------- Discord ----------
 
@@ -172,14 +225,60 @@ async function fetchUser(accessToken) {
   };
 }
 
+// ---------- uploads ----------
+
+/** Identify an image by its magic bytes; anything else is refused. */
+function imageType(buffer) {
+  if (buffer.length > 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+  if (buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpg";
+  if (buffer.length > 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") return "webp";
+  if (buffer.length > 6 && /^GIF8[79]a$/.test(buffer.toString("ascii", 0, 6))) return "gif";
+  return null;
+}
+
 // ---------- routes ----------
+
+function requireAdmin(req, res, { mutate = false } = {}) {
+  const session = readSession(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+  if (!session) {
+    send(res, 401, { error: "signed_out" });
+    return null;
+  }
+  if (mutate && !sameOrigin(req)) {
+    send(res, 403, { error: "bad_origin" });
+    return null;
+  }
+  return session;
+}
+
+async function saved(project, res) {
+  invalidate();
+  hub.broadcast(sectionsMessage());
+  send(res, 200, { project, revision: store.content.revision });
+}
 
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
   const cookies = parseCookies(req.headers.cookie);
   const route = `${req.method} ${url.pathname}`;
 
-  if (route === "GET /api/health") return send(res, 200, { ok: true, configured: missing.length === 0 });
+  if (route === "GET /__ssr/") {
+    try {
+      const html = await renderHomepage();
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      return res.end(html);
+    } catch (error) {
+      console.error("admin-api: render failed:", error.message);
+      res.writeHead(503, { "content-type": "text/plain" });
+      return res.end("render unavailable");
+    }
+  }
+
+  if (route === "GET /api/health") {
+    return send(res, 200, { ok: true, configured: missing.length === 0, revision: store.content.revision, clients: hub.size });
+  }
+
+  // ----- auth -----
 
   if (route === "GET /api/auth/me") {
     const session = readSession(cookies[SESSION_COOKIE]);
@@ -190,7 +289,7 @@ async function handle(req, res) {
 
   if (route === "GET /api/auth/login") {
     if (missing.length) return send(res, 503, { error: "not_configured" });
-    if (rateLimited(req)) return send(res, 429, { error: "slow_down" });
+    if (rateLimited(req, "login", 20)) return send(res, 429, { error: "slow_down" });
     const state = b64url(randomBytes(24));
     const authorize = new URL(config.discordAuthorize);
     authorize.search = new URLSearchParams({
@@ -212,11 +311,11 @@ async function handle(req, res) {
   if (route === "POST /api/auth/callback") {
     if (missing.length) return send(res, 503, { error: "not_configured" });
     if (!sameOrigin(req)) return send(res, 403, { error: "bad_origin" });
-    if (rateLimited(req)) return send(res, 429, { error: "slow_down" });
+    if (rateLimited(req, "login", 20)) return send(res, 429, { error: "slow_down" });
     const clearState = cookie(STATE_COOKIE, "", { maxAge: 0, path: "/api/auth" });
     let body;
     try {
-      body = await readJson(req);
+      body = await readJson(req, 4096);
     } catch {
       return send(res, 400, { error: "bad_request" }, { "set-cookie": clearState });
     }
@@ -240,20 +339,83 @@ async function handle(req, res) {
     return send(res, 200, { ok: true }, { "set-cookie": cookie(SESSION_COOKIE, "", { maxAge: 0, sameSite: "Strict" }) });
   }
 
+  // ----- admin -----
+
+  if (route === "GET /api/admin/content") {
+    if (!requireAdmin(req, res)) return;
+    return send(res, 200, { content: store.content, downloads: stats.downloads });
+  }
+
+  const projectRoute = url.pathname.match(/^\/api\/admin\/projects\/([a-z0-9-]{1,64})(\/hidden)?$/);
+  if (projectRoute && (req.method === "PUT" || req.method === "POST")) {
+    if (!requireAdmin(req, res, { mutate: true })) return;
+    if (rateLimited(req, "admin", 120)) return send(res, 429, { error: "slow_down" });
+    const [, id, hiddenOnly] = projectRoute;
+    const body = await readJson(req);
+    if (hiddenOnly && req.method === "POST") {
+      if (typeof body.hidden !== "boolean") return send(res, 400, { error: "hidden must be true or false" });
+      return saved(await store.updateProject(id, (project) => ({ ...project, hidden: body.hidden })), res);
+    }
+    if (!hiddenOnly && req.method === "PUT") {
+      return saved(await store.updateProject(id, () => body), res);
+    }
+  }
+
+  if (route === "POST /api/admin/uploads") {
+    if (!requireAdmin(req, res, { mutate: true })) return;
+    if (rateLimited(req, "upload", 30)) return send(res, 429, { error: "slow_down" });
+    const data = await readBody(req, MAX_UPLOAD);
+    const type = imageType(data);
+    if (!type) return send(res, 415, { error: "Upload a PNG, JPEG, WebP or GIF image" });
+    await mkdir(config.uploadDir, { recursive: true });
+    const name = `${randomBytes(12).toString("hex")}.${type}`;
+    await writeFile(join(config.uploadDir, name), data, { mode: 0o644, flag: "wx" });
+    return send(res, 200, { url: `/uploads/${name}` });
+  }
+
   return send(res, 404, { error: "not_found" });
 }
 
 const server = createServer((req, res) => {
   handle(req, res).catch((error) => {
-    console.error("admin-api:", error.message);
-    if (!res.headersSent) send(res, error.status || 500, { error: "login_failed" });
+    const status = error.status || 500;
+    if (status >= 500) console.error("admin-api:", error.message);
+    if (!res.headersSent) send(res, status, { error: status === 500 ? "server_error" : error.message });
     else res.end();
   });
 });
-server.requestTimeout = 15_000;
+server.requestTimeout = 30_000;
 server.headersTimeout = 10_000;
-server.listen(config.port, config.host, () => {
-  console.log(`admin-api listening on ${config.host}:${config.port}`);
+
+const hub = createHub(server, {
+  path: "/api/live",
+  origin: config.origin,
+  onConnect(client) {
+    client.send(JSON.stringify(sectionsMessage()));
+    client.send(JSON.stringify(statsMessage()));
+  },
 });
 
-for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)));
+stats = startStats({
+  api: config.modrinthApi,
+  user: config.modrinthUser,
+  extra: config.modrinthExtra,
+  intervalMs: config.statsIntervalMs,
+  initial: store.seedDownloads,
+  onChange() {
+    invalidate();
+    hub.broadcast(statsMessage());
+  },
+});
+
+server.listen(config.port, config.host, () => {
+  console.log(`admin-api listening on ${config.host}:${config.port} (content revision ${store.content.revision})`);
+});
+
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => {
+    hub.close();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });
+}

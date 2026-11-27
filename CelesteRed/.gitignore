@@ -29,3 +29,6 @@ coverage
 
 # Astro
 .astro
+
+# Live content pulled from the server by scripts/deploy.sh
+src/data/content.live.json

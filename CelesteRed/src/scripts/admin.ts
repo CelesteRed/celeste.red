@@ -1,6 +1,8 @@
 // /admin flow: session check -> 3×3 puzzle -> Discord login -> admin view.
 // Discord redirects back to /admin?code=…&state=…, which we hand to the API.
 
+import { startEditor } from "./admin-editor";
+
 type View = "loading" | "puzzle" | "login" | "admin" | "error";
 type Admin = { id: string; username: string; name: string; avatar: string | null };
 
@@ -29,6 +31,9 @@ function showAdmin(admin: Admin) {
     avatar.hidden = false;
   }
   show("admin");
+  startEditor($("[data-editor]"), () => startPuzzle()).catch((error) => {
+    $("[data-editor]").textContent = `Couldn't load content: ${(error as Error).message}`;
+  });
 }
 
 const FRIENDLY: Record<string, string> = {

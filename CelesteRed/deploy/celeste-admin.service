@@ -1,5 +1,5 @@
 [Unit]
-Description=celeste.red admin API (Discord login)
+Description=celeste.red live backend (rendering, WebSocket, Discord login, admin)
 After=network-online.target
 Wants=network-online.target
 
@@ -10,10 +10,14 @@ Group=celeste-admin
 WorkingDirectory=/opt/celeste-admin
 # Secrets and config: written by scripts/set-discord-secret.sh (root:celeste-admin 0640).
 EnvironmentFile=/etc/celeste-admin/env
-ExecStart=/usr/bin/node /opt/celeste-admin/admin-api.mjs
+ExecStart=/usr/bin/node /opt/celeste-admin/server/admin-api.mjs
 Restart=on-failure
 RestartSec=5
-MemoryMax=120M
+# /var/lib/celeste-admin: content.json + uploads/. 0755 so nginx can serve uploads.
+StateDirectory=celeste-admin
+StateDirectoryMode=0755
+UMask=0022
+MemoryMax=160M
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

@@ -2,10 +2,11 @@
 import BlockBackdrop from "../components/BlockBackdrop.astro";
 import Heatmap from "../components/Heatmap.astro";
 import Icon from "../components/Icon.astro";
-import ProjectCard from "../components/ProjectCard.astro";
 import Base from "../layouts/Base.astro";
-import modrinth from "../data/modrinth.json";
-import { cosmiqProject, formatDownloads, games, infra, minecraft, modrinthExtras, skills, web } from "../data/projects";
+import "../styles/projects.css";
+import { content, downloads } from "../data/content";
+import { modrinthExtras, skills } from "../data/projects";
+import { liveMarkers, renderInline, renderSections } from "../../shared/render.mjs";
 
 const GITHUB = "https://github.com/CelesteRed";
 const MODRINTH = "https://modrinth.com/user/CelesteRed";
@@ -13,9 +14,12 @@ const EMAIL = "CelesteTh3Best@gmail.com";
 const DISCORD = "CelesteRed";
 const BUDDY_REPO = "https://github.com/CelesteRed/Minecraft-Buddy-Widgets";
 
-const allModrinth = Object.values(modrinth.projects);
-const totalDownloads = allModrinth.reduce((sum, project) => sum + project.downloads, 0);
-const { modrinth: cosmiqModrinth } = cosmiqProject;
+// Project lists are rendered by shared/render.mjs. The admin API re-renders the
+// same markers on every request and pushes changes over WebSocket (/api/live).
+const ctx = { downloads };
+const sections = renderSections(content, ctx);
+const live = (id: string) => liveMarkers(id, sections[id] ?? "");
+const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
 ---
 
 <Base
@@ -46,28 +50,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
 
       <section id="cosmiq" aria-labelledby="cosmiq-title">
         <h2 id="cosmiq-title"><span aria-hidden="true">#</span> Cosmiq</h2>
-        <a class="banner" href={cosmiqProject.url} rel="noopener" target="_blank">
-          {cosmiqModrinth.icon && <img src={cosmiqModrinth.icon} alt="" width="56" height="56" />}
-          <span class="banner-text">
-            <span class="banner-kicker">I'm the founder and lead developer of</span>
-            <span class="banner-title">Cosmiq</span>
-          </span>
-          <span class="banner-cta">cosmiq.gg →</span>
-        </a>
-        <p>
-          A cosmetics platform for Minecraft Java: accessories, capes, particles and emotes, visible to other players on any server.
-        </p>
-        <p class="chips">
-          <a class="chip" href={cosmiqModrinth.url} rel="noopener" target="_blank"><Icon name="modrinth" />Modrinth · {formatDownloads(cosmiqModrinth.downloads)}</a>
-          <a class="chip" href={cosmiqProject.publicRepo} rel="noopener" target="_blank"><Icon name="github" />Cosmiq-GG</a>
-          <a class="chip" href={cosmiqProject.creatorRepo} rel="noopener" target="_blank"><Icon name="github" />Cosmiq Creator</a>
-        </p>
-        <ul class="highlights">
-          {cosmiqProject.highlights.map((item) => <li>{item}</li>)}
-        </ul>
-        <ul class="stack" aria-label="Built with">
-          {cosmiqProject.stack.map((item) => <li>{item}</li>)}
-        </ul>
+        <div class="projects" data-live-section="cosmiq"><Fragment set:html={live("cosmiq")} /></div>
       </section>
 
       <section id="minecraft" aria-labelledby="minecraft-title">
@@ -80,12 +63,10 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
           </span>
         </p>
         <p>
-          About <strong>{formatDownloads(totalDownloads)} downloads</strong> across my{" "}
+          About <strong><Fragment set:html={dl("total")} /> downloads</strong> across my{" "}
           <a href={MODRINTH} rel="noopener" target="_blank">Modrinth</a> projects.
         </p>
-        <div class="projects">
-          {minecraft.map((project) => <ProjectCard project={project} />)}
-        </div>
+        <div class="projects" data-live-section="minecraft"><Fragment set:html={live("minecraft")} /></div>
         <p class="sub">Smaller datapacks and resource packs:</p>
         <ul class="mini-packs">
           {
@@ -94,7 +75,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
                 <a class="chip" href={pack.url} rel="noopener" target="_blank" title={`${pack.title}: ${pack.downloads} downloads`}>
                   {pack.icon ? <img src={pack.icon} alt="" width="16" height="16" loading="lazy" /> : <Icon name="modrinth" />}
                   {pack.title}
-                  <span class="dl">{formatDownloads(pack.downloads)}</span>
+                  <span class="dl"><Fragment set:html={dl(pack.slug)} /></span>
                 </a>
               </li>
             ))
@@ -105,24 +86,18 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
       <section id="web" aria-labelledby="web-title">
         <h2 id="web-title"><span aria-hidden="true">#</span> Web Stuff</h2>
         <p>Websites and tools, for me and for creators I work with.</p>
-        <div class="projects">
-          {web.map((project) => <ProjectCard project={project} />)}
-        </div>
+        <div class="projects" data-live-section="web"><Fragment set:html={live("web")} /></div>
       </section>
 
       <section id="hosting" aria-labelledby="hosting-title">
         <h2 id="hosting-title"><span aria-hidden="true">#</span> Bots &amp; Hosting</h2>
         <p>I run my own servers, from game hosting to the box serving this page.</p>
-        <div class="projects">
-          {infra.map((project) => <ProjectCard project={project} />)}
-        </div>
+        <div class="projects" data-live-section="hosting"><Fragment set:html={live("hosting")} /></div>
       </section>
 
       <section id="games" aria-labelledby="games-title">
         <h2 id="games-title"><span aria-hidden="true">#</span> Beyond Minecraft</h2>
-        <div class="projects">
-          {games.map((project) => <ProjectCard project={project} />)}
-        </div>
+        <div class="projects" data-live-section="games"><Fragment set:html={live("games")} /></div>
       </section>
 
       <section id="skills" aria-labelledby="skills-title">
@@ -152,7 +127,8 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
         </p>
         <p class="fine">
           Self-hosted · <a href="https://github.com/CelesteRed/celeste.red" rel="noopener" target="_blank">source</a> · buddy by{" "}
-          <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a>
+          <a href={BUDDY_REPO} rel="noopener" target="_blank">Minecraft Buddy Widgets</a> ·
+          <span class="live-dot" data-live-status title="Live updates">offline</span>
         </p>
       </footer>
     </div>
@@ -161,6 +137,7 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
 
 <script>
   import "../scripts/page";
+  import "../scripts/live";
 </script>
 
 <style>
@@ -307,97 +284,6 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
     margin-right: 0.15em;
   }
 
-  .banner {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 1.1rem 1.2rem;
-    border-radius: var(--radius);
-    text-decoration: none;
-    border: 1px solid rgb(173 120 255 / 0.25);
-    background:
-      radial-gradient(1px 1px at 12% 30%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 33% 72%, #fff 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 58% 22%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 76% 64%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 90% 18%, #fff 50%, transparent 51%),
-      radial-gradient(ellipse at 80% 120%, rgb(126 87 255 / 0.55), transparent 60%),
-      radial-gradient(ellipse at 0% 0%, rgb(230 62 92 / 0.35), transparent 55%),
-      #120f22;
-    transition: transform 0.2s ease, border-color 0.2s;
-  }
-
-  .banner:hover {
-    color: inherit;
-    transform: translateY(-1px);
-    border-color: rgb(173 120 255 / 0.55);
-  }
-
-  .banner img {
-    border-radius: 12px;
-    flex: none;
-  }
-
-  .banner-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-  }
-
-  .banner-kicker {
-    font-size: 13px;
-    color: #c9c0e8;
-  }
-
-  .banner-title {
-    font-size: 1.5rem;
-    font-weight: 900;
-    letter-spacing: 0.01em;
-  }
-
-  .banner-cta {
-    margin-left: auto;
-    font-weight: 800;
-    font-size: 13px;
-    color: #d9ceff;
-    white-space: nowrap;
-  }
-
-  .highlights {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-    padding-left: 1.2rem;
-  }
-
-  .highlights li::marker {
-    color: var(--red);
-  }
-
-  .stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0;
-    list-style: none;
-  }
-
-  .stack li {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-    background: var(--card-raised);
-    border-radius: 4px;
-    padding: 0.05em 0.45em;
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
   .buddy-note {
     display: flex;
     align-items: flex-start;
@@ -409,11 +295,6 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
     border-radius: 4px;
     image-rendering: pixelated;
     flex: none;
-  }
-
-  .projects {
-    display: grid;
-    gap: 12px;
   }
 
   .sub {
@@ -490,6 +371,22 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
     border-top: 1px solid var(--line);
   }
 
+  .live-dot::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--faint);
+    vertical-align: 1px;
+  }
+
+  .live-dot:global(.is-live)::before {
+    background: var(--leaf);
+    box-shadow: 0 0 6px var(--leaf);
+  }
+
   .fine {
     font-size: 13px;
     color: var(--faint);
@@ -509,12 +406,8 @@ const { modrinth: cosmiqModrinth } = cosmiqProject;
       right: -84px;
     }
 
-    .banner {
-      flex-wrap: wrap;
-    }
-
-    .banner-cta {
-      margin-left: 0;
+    .live-dot {
+      white-space: nowrap;
     }
 
     .skills div {

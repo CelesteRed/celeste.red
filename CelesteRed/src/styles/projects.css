@@ -1,0 +1,240 @@
+/* Project cards and banners. Global because the markup comes from
+   shared/render.mjs (build, server and live WebSocket updates alike). */
+
+.projects {
+  display: grid;
+  gap: 12px;
+}
+
+/* A section whose projects are all hidden disappears. */
+section:has(> .projects:empty) {
+  display: none;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 0.02);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.project:hover {
+  border-color: var(--line-strong);
+  background: rgb(255 255 255 / 0.035);
+}
+
+.project.is-updated {
+  animation: project-flash 1.2s ease;
+}
+
+@keyframes project-flash {
+  0% { border-color: var(--red-soft); box-shadow: 0 0 0 3px rgb(255 122 144 / 0.25); }
+  100% { border-color: var(--line); box-shadow: 0 0 0 0 transparent; }
+}
+
+.project-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+.project-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.project-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0.1em 0.5em;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.project-links a:hover {
+  color: #fff;
+  border-color: var(--red-soft);
+}
+
+.project-links svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.project-summary {
+  margin: 0;
+}
+
+.project-note {
+  margin: -4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.project-points {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+.project-points li::marker {
+  color: var(--red);
+}
+
+.project-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-stack li {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--card-raised);
+  border-radius: 4px;
+  padding: 0.05em 0.45em;
+}
+
+.dl-live {
+  display: inline-block;
+  transition: color 0.3s;
+}
+
+.dl-live.is-bumped {
+  animation: dl-bump 1.4s ease;
+}
+
+@keyframes dl-bump {
+  0% { color: var(--leaf); transform: translateY(-2px); }
+  100% { color: inherit; transform: none; }
+}
+
+/* ---------- banners ---------- */
+
+.banner {
+  --banner-accent: #7e57ff;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: -4px -6px 2px;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--banner-accent) 35%, transparent);
+  background:
+    radial-gradient(1px 1px at 12% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 33% 72%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 58% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 76% 64%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 18%, #fff 50%, transparent 51%),
+    radial-gradient(ellipse at 80% 120%, color-mix(in srgb, var(--banner-accent) 60%, transparent), transparent 60%),
+    radial-gradient(ellipse at 0% 0%, rgb(230 62 92 / 0.35), transparent 55%),
+    #120f22;
+  transition: transform 0.2s ease, border-color 0.2s;
+}
+
+.banner--image {
+  background: #120f22 var(--banner-image) center / cover no-repeat;
+  min-height: 96px;
+}
+
+/* Keep text readable over any picture. */
+.banner--image::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(10 8 14 / 0.85), rgb(10 8 14 / 0.35) 70%, transparent),
+    linear-gradient(0deg, color-mix(in srgb, var(--banner-accent) 30%, transparent), transparent 60%);
+}
+
+a.banner:hover {
+  color: inherit;
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--banner-accent) 70%, transparent);
+}
+
+.banner-icon {
+  border-radius: 12px;
+  flex: none;
+}
+
+.banner-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.banner-kicker {
+  font-size: 13px;
+  color: #d6d0e8;
+}
+
+.banner-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.banner-cta {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .project-links {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .banner {
+    flex-wrap: wrap;
+  }
+
+  .banner-cta {
+    margin-left: 0;
+  }
+}

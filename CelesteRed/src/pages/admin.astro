@@ -4,6 +4,8 @@
 import BlockBackdrop from "../components/BlockBackdrop.astro";
 import Icon from "../components/Icon.astro";
 import Base from "../layouts/Base.astro";
+import "../styles/projects.css";
+import "../styles/admin.css";
 ---
 
 <Base title="Admin · Celeste Red" description="Admin" noindex preloadSkin={false}>
@@ -39,8 +41,11 @@ import Base from "../layouts/Base.astro";
           </div>
           <button type="button" class="ghost" data-logout>Log out</button>
         </div>
-        <p class="muted">You're signed in. Admin tools will live here.</p>
-        <p><a href="/">← Back to celeste.red</a></p>
+        <p class="muted">
+          Changes go live for every visitor the moment you save. <a href="/" target="_blank" rel="noopener">Open celeste.red ↗</a>
+          <span class="ed-live" data-ed-live>connecting…</span>
+        </p>
+        <div class="editor" data-editor aria-live="polite"></div>
       </section>
 
       <section class="view view--error">
@@ -71,6 +76,10 @@ import Base from "../layouts/Base.astro";
     border: 1px solid var(--line);
     border-radius: 12px;
     box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  }
+
+  .card[data-view="admin"] {
+    max-width: 820px;
   }
 
   .view {
