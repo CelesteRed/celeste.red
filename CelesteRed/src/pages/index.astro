@@ -134,11 +134,8 @@ const age = ageOn();
           Want to collab? Message <strong>@{DISCORD}</strong> on Discord or <a href={`mailto:${EMAIL}`}>email me</a>.
         </p>
         <div class="buddy-cta" data-account>
-          <a class="buddy-btn" href="/api/auth/login?flow=user" data-account-join>
-            <span aria-hidden="true">🧸</span> Sign in with Discord to bring your Minecraft buddy
-          </a>
-          <button type="button" class="buddy-btn" data-account-open hidden></button>
-          <span class="buddy-online" data-online hidden></span>
+          <a class="buddy-btn" href="/api/auth/login?flow=user" data-account-join>Login</a>
+          <button type="button" class="buddy-btn" data-account-open hidden>Account</button>
         </div>
         <p class="fine">
           Self-hosted · <a href="https://github.com/CelesteRed/celeste.red" rel="noopener" target="_blank">source</a> · buddy by{" "}
@@ -513,7 +510,7 @@ const age = ageOn();
   /* ----- buddy sign-in ----- */
   .buddy-cta {
     display: flex;
-    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 8px 12px;
     margin: 4px 0 2px;
@@ -548,23 +545,6 @@ const age = ageOn();
 
   .buddy-btn--danger {
     color: var(--red-soft);
-  }
-
-  .buddy-online {
-    font-size: 13px;
-    color: var(--leaf);
-  }
-
-  .buddy-online::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 6px;
-    border-radius: 50%;
-    background: var(--leaf);
-    box-shadow: 0 0 6px var(--leaf);
-    vertical-align: 1px;
   }
 
   .account {

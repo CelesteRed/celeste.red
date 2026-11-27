@@ -21,7 +21,6 @@ const json = (method: string, body: unknown): RequestInit => ({ method, headers:
 if (root && dialog) {
   const join = root.querySelector<HTMLAnchorElement>("[data-account-join]")!;
   const open = root.querySelector<HTMLButtonElement>("[data-account-open]")!;
-  const onlineBadge = root.querySelector<HTMLElement>("[data-online]")!;
   const who = dialog.querySelector<HTMLElement>("[data-account-who]")!;
   const ignForm = dialog.querySelector<HTMLFormElement>("[data-ign-form]")!;
   const ignStatus = dialog.querySelector<HTMLElement>("[data-ign-status]")!;
@@ -54,7 +53,6 @@ if (root && dialog) {
     open.hidden = !signedIn;
     if (!account) return;
     const { profile, user } = account;
-    open.textContent = profile ? `🧸 Your buddy: ${profile.ign}` : "🧸 Pick your Minecraft name";
     who.textContent = `Signed in with Discord as ${user.name || user.username}.`;
     const ignInput = ignForm.elements.namedItem("ign") as HTMLInputElement;
     if (profile) ignInput.value = profile.ign;
@@ -125,12 +123,6 @@ if (root && dialog) {
     if (!confirm("Delete your account and remove your buddy from the site?")) return;
     await api("/api/account", { method: "DELETE" }).catch(() => {});
     location.reload();
-  });
-
-  addEventListener("cr:presence", (event) => {
-    const count = ((event as CustomEvent<unknown[]>).detail ?? []).length;
-    onlineBadge.hidden = count === 0;
-    onlineBadge.textContent = count === 1 ? "1 buddy online" : `${count} buddies online`;
   });
 
   void load();
