@@ -100,14 +100,17 @@ function reject(socket, status) {
 /**
  * Accept WebSocket upgrades on `path` and return a broadcast hub.
  * @param {import("node:http").Server} server
- * @param {{ path: string, origin?: string, maxClients?: number, maxPerIp?: number, heartbeatMs?: number, onConnect?: (client: Client) => void }} options
+ * @param {{ path: string, origin?: string, maxClients?: number, maxPerIp?: number, heartbeatMs?: number,
+ *           onConnect?: (client: Client, req: import("node:http").IncomingMessage) => void,
+ *           onDisconnect?: (client: Client) => void }} options
  */
-export function createHub(server, { path, origin, maxClients = 1000, maxPerIp = 20, heartbeatMs = 30_000, onConnect }) {
+export function createHub(server, { path, origin, maxClients = 1000, maxPerIp = 20, heartbeatMs = 30_000, onConnect, onDisconnect }) {
   const clients = new Set();
   const perIp = new Map();
 
   const removed = (client) => {
     if (!clients.delete(client)) return;
+    onDisconnect?.(client);
     const count = (perIp.get(client.ip) ?? 1) - 1;
     if (count > 0) perIp.set(client.ip, count);
     else perIp.delete(client.ip);
@@ -131,7 +134,7 @@ export function createHub(server, { path, origin, maxClients = 1000, maxPerIp = 
     clients.add(client);
     perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
     if (head?.length) client.receive(head);
-    onConnect?.(client);
+    onConnect?.(client, req);
   });
 
   const heartbeat = setInterval(() => {
@@ -149,6 +152,10 @@ export function createHub(server, { path, origin, maxClients = 1000, maxPerIp = 
   return {
     get size() {
       return clients.size;
+    },
+    /** Every connected client (for per-user lookups). */
+    clients() {
+      return [...clients];
     },
     /** Send one JSON message to every connected client (encoded once). */
     broadcast(message) {

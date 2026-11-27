@@ -30,6 +30,52 @@ let editingId: string | null = null;
 let draft: Draft | null = null;
 let onSignedOut: () => void = () => {};
 
+type Visitor = { id: string; discordName: string; ign: string; banned: boolean; messages: Record<string, string>; online: boolean };
+let visitors: Visitor[] = [];
+
+function visitorsHtml() {
+  const rows = visitors
+    .map((visitor) => {
+      const said = Object.entries(visitor.messages)
+        .map(([state, text]) => `<span class="ed-badge" title="${attr(text)}">${attr(state)}: ${attr(text)}</span>`)
+        .join(" ");
+      return `
+      <li class="ed-row${visitor.banned ? " is-hidden" : ""}">
+        <div class="ed-row-head">
+          <span class="ed-row-name">${visitor.online ? "🟢 " : ""}${attr(visitor.ign || "(no buddy yet)")} <span class="ed-help">@${attr(visitor.discordName)}</span></span>
+          ${visitor.banned ? `<span class="ed-badge">Banned</span>` : ""}
+          ${Object.keys(visitor.messages).length ? `<button type="button" class="ed-btn" data-action="clear-messages" data-uid="${attr(visitor.id)}">Clear messages</button>` : ""}
+          <button type="button" class="ed-btn ed-btn--danger" data-action="${visitor.banned ? "unban" : "ban"}" data-uid="${attr(visitor.id)}">${visitor.banned ? "Unban" : "Ban"}</button>
+        </div>
+        ${said ? `<div class="ed-visitor-messages">${said}</div>` : ""}
+      </li>`;
+    })
+    .join("");
+  return `
+    <section class="ed-section">
+      <h2><span aria-hidden="true">#</span>Visitors with buddies</h2>
+      <ul class="ed-list">${rows || `<li class="ed-help">Nobody has signed up yet.</li>`}</ul>
+    </section>`;
+}
+
+async function loadVisitors() {
+  visitors = (await api("/api/admin/users")).users ?? [];
+}
+
+async function moderate(id: string, body: { banned?: boolean; clearMessages?: boolean }) {
+  try {
+    await api(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    await loadVisitors();
+    render();
+  } catch (error) {
+    alert((error as Error).message);
+  }
+}
+
 const attr = escapeHtml;
 
 function findProject(id: string): Project | undefined {
@@ -176,7 +222,7 @@ function render() {
         <ul class="ed-list">${section.projects.map(rowHtml).join("")}</ul>
       </section>`,
     )
-    .join("");
+    .join("") + visitorsHtml();
   renderPreview();
 }
 
@@ -290,6 +336,10 @@ function onClick(event: MouseEvent) {
   const index = Number(button.dataset.index);
 
   if (action === "toggle-hidden") return void toggleHidden(id);
+  const uid = button.dataset.uid ?? "";
+  if (action === "ban" && confirm("Ban this visitor? Their buddy disappears and they can't sign in.")) return void moderate(uid, { banned: true });
+  if (action === "unban") return void moderate(uid, { banned: false });
+  if (action === "clear-messages") return void moderate(uid, { clearMessages: true });
   if (action === "edit") {
     const project = findProject(id);
     if (!project) return;
@@ -320,6 +370,7 @@ async function load() {
   const body = await api("/api/admin/content");
   content = body.content as Content;
   downloads = body.downloads ?? {};
+  await loadVisitors().catch(() => (visitors = []));
   render();
 }
 

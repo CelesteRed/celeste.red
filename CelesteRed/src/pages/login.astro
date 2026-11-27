@@ -1,0 +1,51 @@
+---
+// Discord sends visitors back here (redirect URI https://celeste.red/login).
+import Backdrop from "../components/Backdrop.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Signing in · Celeste Red" description="Signing in with Discord" noindex preloadSkin={false}>
+  <Backdrop />
+  <main>
+    <div class="card">
+      <h1 data-login-title>Signing you in…</h1>
+      <p data-login-message class="muted">One moment.</p>
+      <p><a href="/">← Back to celeste.red</a></p>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import "../scripts/login";
+</script>
+
+<style>
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 160px 16px;
+  }
+
+  .card {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 28px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    color: #fff;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+</style>

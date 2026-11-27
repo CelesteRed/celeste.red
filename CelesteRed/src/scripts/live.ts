@@ -6,7 +6,9 @@ import { formatDownloads, totalDownloads } from "../../shared/render.mjs";
 
 type Message =
   | { type: "sections"; revision: number; sections: Record<string, string> }
-  | { type: "stats"; downloads: Record<string, number> };
+  | { type: "stats"; downloads: Record<string, number> }
+  | { type: "presence"; users: unknown[] }
+  | { type: "hello"; you: string | null };
 
 const status = document.querySelector<HTMLElement>("[data-live-status]");
 let revision = -1;
@@ -62,6 +64,11 @@ function handle(message: Message) {
     }
   } else if (message.type === "stats") {
     applyStats(message.downloads);
+  } else if (message.type === "presence") {
+    // Who's online, for the buddies (src/scripts/buddies-boot.ts).
+    dispatchEvent(new CustomEvent("cr:presence", { detail: message.users }));
+  } else if (message.type === "hello") {
+    dispatchEvent(new CustomEvent("cr:hello", { detail: message.you }));
   }
 }
 

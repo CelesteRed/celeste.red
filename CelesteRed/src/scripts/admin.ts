@@ -52,7 +52,7 @@ async function finishLogin(code: string, state: string) {
     body: JSON.stringify({ code, state }),
   });
   const body = await response.json().catch(() => ({}));
-  if (response.ok) return showAdmin(body as Admin);
+  if (response.ok) return showAdmin(body.user as Admin);
   if (body.error === "not_admin") {
     return fail(`That Discord account isn't an admin (user ID ${body.id}).`);
   }
@@ -109,7 +109,9 @@ async function init() {
   if (code && state) return finishLogin(code, state);
 
   const me = await fetch("/api/auth/me", { credentials: "same-origin" }).catch(() => null);
-  if (me?.ok) return showAdmin((await me.json()) as Admin);
+  const session = me?.ok ? ((await me.json()) as Admin & { admin: boolean }) : null;
+  // Signed in as a visitor (not an admin): still show the puzzle.
+  if (session?.admin) return showAdmin(session);
   startPuzzle();
 }
 

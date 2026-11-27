@@ -4,6 +4,9 @@ import Heatmap from "../components/Heatmap.astro";
 import Icon from "../components/Icon.astro";
 import Base from "../layouts/Base.astro";
 import "../styles/projects.css";
+import "../styles/buddies.css";
+import { ageOn } from "../lib/age";
+import { MESSAGE_LABELS } from "../lib/messages";
 import { content, downloads } from "../data/content";
 import { modrinthExtras, skills } from "../data/projects";
 import { liveMarkers, renderInline, renderSections } from "../../shared/render.mjs";
@@ -20,6 +23,7 @@ const ctx = { downloads };
 const sections = renderSections(content, ctx);
 const live = (id: string) => liveMarkers(id, sections[id] ?? "");
 const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
+const age = ageOn();
 ---
 
 <Base
@@ -33,7 +37,10 @@ const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
 
       <header class="intro">
         <h1>Hi, I'm Celeste! <span class="joker" aria-hidden="true">🃏</span></h1>
-        <p class="lede">I make Minecraft things: mods, plugins, modpacks, and the platforms around them.</p>
+        <p class="lede">
+          I'm <span class="age" data-age aria-live="polite">{age}</span> and I make Minecraft things: mods, plugins, modpacks, and the
+          platforms around them.
+        </p>
         <nav class="socials" aria-label="Contact">
           <a href={GITHUB} rel="me noopener" target="_blank"><Icon name="github" />GitHub</a>
           <a href={MODRINTH} rel="me noopener" target="_blank"><Icon name="modrinth" />Modrinth</a>
@@ -46,6 +53,13 @@ const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
           <span data-clock>New York City</span>
         </p>
+        <div class="buddy-cta" data-account>
+          <a class="buddy-btn" href="/api/auth/login?flow=user" data-account-join>
+            <span aria-hidden="true">🧸</span> Sign in with Discord to bring your Minecraft buddy
+          </a>
+          <button type="button" class="buddy-btn" data-account-open hidden></button>
+          <span class="buddy-online" data-online hidden></span>
+        </div>
       </header>
 
       <section id="cosmiq" aria-labelledby="cosmiq-title">
@@ -132,12 +146,54 @@ const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
         </p>
       </footer>
     </div>
+
+    <dialog class="account" data-account-dialog aria-labelledby="account-title">
+      <form method="dialog" class="account-close"><button type="submit" aria-label="Close">✕</button></form>
+      <h2 id="account-title">Your buddy</h2>
+      <p class="account-sub" data-account-who></p>
+
+      <form class="account-form" data-ign-form>
+        <label>
+          Minecraft name
+          <input name="ign" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" spellcheck="false" placeholder="e.g. CelesteRed" />
+        </label>
+        <button type="submit" class="buddy-btn buddy-btn--primary">Use this skin</button>
+        <p class="account-status" data-ign-status></p>
+      </form>
+
+      <div class="account-preview" data-account-preview hidden></div>
+
+      <form class="account-form" data-messages-form hidden>
+        <p class="account-hint">
+          Your buddy walks around the page for everyone online. Pick what it says when people play with it (plain text, up to 80
+          characters, leave blank for nothing).
+        </p>
+        {
+          MESSAGE_LABELS.map(([state, label, placeholder]) => (
+            <label>
+              {label}
+              <input name={state} maxlength="80" placeholder={placeholder} autocomplete="off" />
+            </label>
+          ))
+        }
+        <button type="submit" class="buddy-btn buddy-btn--primary">Save messages</button>
+        <p class="account-status" data-messages-status></p>
+      </form>
+
+      <div class="account-actions">
+        <button type="button" class="buddy-btn" data-sign-out>Sign out</button>
+        <button type="button" class="buddy-btn buddy-btn--danger" data-delete-account>Delete my account</button>
+      </div>
+    </dialog>
   </main>
 </Base>
 
 <script>
   import "../scripts/page";
   import "../scripts/live";
+  import "../scripts/age";
+  import "../scripts/account";
+  import "../scripts/buddies-boot";
 </script>
 
 <style>
@@ -390,6 +446,227 @@ const dl = (slug: string) => renderInline(`{{downloads:${slug}}}`, ctx);
   .fine {
     font-size: 13px;
     color: var(--faint);
+  }
+
+  /* ----- age (May roll, see src/scripts/age.ts) ----- */
+  .age {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .age:global(.odo) {
+    position: relative;
+    display: inline-flex;
+    vertical-align: bottom;
+  }
+
+  .age :global(.odo-col) {
+    display: inline-block;
+    height: 1lh;
+    overflow: hidden;
+  }
+
+  .age :global(.odo-strip) {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.9s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+
+  .age :global(.odo-strip span) {
+    height: 1lh;
+  }
+
+  .age:global(.is-birthday)::after {
+    content: " 🎂";
+  }
+
+  .age :global(.odo-confetti) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+  }
+
+  .age :global(.odo-confetti i) {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    animation: confetti 1.1s ease-out forwards;
+  }
+
+  @keyframes confetti {
+    from {
+      transform: translate(0, 0) rotate(0);
+      opacity: 1;
+    }
+    to {
+      transform: translate(var(--dx), calc(var(--dy) + 30px)) rotate(240deg);
+      opacity: 0;
+    }
+  }
+
+  /* ----- buddy sign-in ----- */
+  .buddy-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 14px;
+  }
+
+  .buddy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    background: var(--card-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  .buddy-btn:hover {
+    color: #fff;
+    border-color: var(--red-soft);
+  }
+
+  .buddy-btn--primary {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+
+  .buddy-btn--danger {
+    color: var(--red-soft);
+  }
+
+  .buddy-online {
+    font-size: 13px;
+    color: var(--leaf);
+  }
+
+  .buddy-online::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--leaf);
+    box-shadow: 0 0 6px var(--leaf);
+    vertical-align: 1px;
+  }
+
+  .account {
+    width: min(460px, calc(100vw - 32px));
+    padding: 24px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.6);
+  }
+
+  .account::backdrop {
+    background: rgb(5 3 6 / 0.65);
+  }
+
+  .account h2 {
+    margin: 0;
+    font-size: 18px;
+    color: #fff;
+  }
+
+  .account-close {
+    float: right;
+  }
+
+  .account-close button {
+    font: inherit;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .account-sub,
+  .account-hint {
+    margin: 4px 0 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .account-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .account-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .account-form input {
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: #120e11;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+
+  .account-form input:focus {
+    outline: none;
+    border-color: var(--red-soft);
+  }
+
+  .account-form .buddy-btn {
+    align-self: flex-start;
+  }
+
+  .account-status {
+    margin: 0;
+    min-height: 1.2em;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .account-status[data-kind="error"] {
+    color: var(--red-soft);
+  }
+
+  .account-status[data-kind="ok"] {
+    color: var(--leaf);
+  }
+
+  .account-preview {
+    position: relative;
+    height: 150px;
+    margin-bottom: 16px;
+    border-radius: var(--radius);
+    background: linear-gradient(to bottom, #1f1820, #120e11);
+    border-bottom: 3px solid var(--leaf-deep);
+    overflow: hidden;
+  }
+
+  .account-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
   }
 
   @media (max-width: 640px) {

@@ -291,3 +291,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ed-visitor-messages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 12px 10px;
+}
