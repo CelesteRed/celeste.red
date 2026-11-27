@@ -1,8 +1,8 @@
 // Chibi buddies of everyone signed in and on the site right now.
 //
 // Each buddy is a pixel-art chibi (Minecraft Buddy Widgets' composer) with its
-// own little physics: every block on the page (the card, headings, project
-// cards, chips, the footer…) is a one-way platform it can walk on. It falls
+// own little physics: the tops of project cards and Modrinth pack chips are
+// one-way platforms it can walk on (nothing else is). It falls
 // under gravity when it steps off an edge, sometimes jumps up onto something
 // above, can be grabbed and thrown, and anything that falls off the bottom of
 // the page drops back in from the top. Positions are local to each
@@ -409,23 +409,8 @@ export function startBuddies(card: HTMLElement) {
   layer.setAttribute("aria-label", "Visitors online now");
   document.body.append(layer);
 
-  // Everything a buddy can stand on: the card itself and the blocks inside it.
-  const PLATFORMS = [
-    ".card h1",
-    ".card .lede",
-    ".card .socials",
-    ".card h2",
-    ".card .buddy-note",
-    ".project",
-    ".banner",
-    ".project-points",
-    ".project-stack",
-    ".mini-packs .chip",
-    ".skills > div",
-    ".heatmap",
-    ".foot",
-    ".buddy-cta",
-  ].join(", ");
+  // The only things a buddy can stand on: project cards and the Modrinth pack chips.
+  const PLATFORMS = ".project, .mini-packs .chip";
   const EDGE_INSET = 6; // feet stay this far inside an element's corners
   const MIN_WIDTH = 40;
 
@@ -437,8 +422,9 @@ export function startBuddies(card: HTMLElement) {
 
   let world: World = measure();
   function measure(): World {
+    // The card itself isn't walkable; it only bounds where buddies drop in.
     const cardPlatform = platformOf(card)!;
-    const platforms = [cardPlatform];
+    const platforms: Platform[] = [];
     for (const el of card.querySelectorAll(PLATFORMS)) {
       const platform = platformOf(el);
       if (platform) platforms.push(platform);
